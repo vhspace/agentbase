@@ -72,3 +72,23 @@ seven compliance acknowledgments are all required.
 
 No test account is needed for the basic listing. Verified review would want
 one; an account from `agentbase_setup` is enough and takes no sign-in.
+
+# ChatGPT directory submission
+
+OpenAI accepts servers with no authentication ("The portal connection form
+supports no authentication, OAuth, and mixed"). Submissions are a ZIP.
+
+1. In https://platform.openai.com organization settings, finish individual or
+   business verification. Only org owners can submit.
+2. `./scripts/build-openai-plugin.sh` writes `openai-plugin.zip` from
+   `openai-plugin/` (manifest, MCP URL, listing text, review cases, logo).
+3. https://platform.openai.com/plugins → Upload plugin → With MCP. Check that
+   the MCP Server URL is `https://mcp.agentbase.tools/mcp` and Authentication
+   is None. Leave server headers empty.
+4. Domain verification: copy the token the portal shows, then
+   `AWS_PROFILE=agentbase-prd npx sst secret set OpenAIAppsChallenge <token> --stage prd`
+   and `AWS_PROFILE=agentbase-prd npx sst deploy --stage prd`. It is served at
+   https://mcp.agentbase.tools/.well-known/openai-apps-challenge.
+5. Add a reviewer-accessible demo video URL in Review details. Record ChatGPT
+   running the first three positive review cases from `openai-plugin/plugin.json`.
+6. Submit for review. Reported turnaround is weeks.
