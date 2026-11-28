@@ -79,7 +79,7 @@ Lambda log groups: `/aws/lambda/agentbase-prd-McpServerFunction-mcnbataa`,
 | Pattern | Scope | Note |
 | --- | --- | --- |
 | Directory crawlers (`*-collector`, Glama, PulseMCP probes) | MCP requests | most of the traffic; not users |
-| `server/discover` with a bogus protocol version → 400 | rokmcp-collector | the SDK rejects the version header; normal clients get 200 |
+| `server/discover` with protocol version 2026-07-28 → 400 | Claude-User and several crawlers | SDK 1.x doesn't know that version; Claude falls back to initialize and works. Fix is backlog item 1 |
 
 ## Data inventory
 | Data | Where | Why | Retention |
