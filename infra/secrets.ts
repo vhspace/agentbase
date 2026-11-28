@@ -7,3 +7,7 @@ export const oauthSigningKey = new sst.Secret("OAuthSigningKey", "unset");
 
 export const oauthIssuer =
   $app.stage === "prd" ? "https://mcp.agentbase.tools" : undefined;
+
+// Domain verification token from OpenAI's plugin portal, served as plain text
+// at https://mcp.agentbase.tools/.well-known/openai-apps-challenge.
+export const openaiAppsChallenge = new sst.Secret("OpenAIAppsChallenge", "unset");
