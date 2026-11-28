@@ -23,7 +23,7 @@
     "@middy/core": "^5.0.0",
     "electrodb": "^3.9.3",
     "jose": "^6.2.18",
-    "sst": "latest",
+    "sst": "4.2.0",
     "sst-darwin-arm64": "^4.2.0",
     "ulidx": "^2.0.0"
   },
