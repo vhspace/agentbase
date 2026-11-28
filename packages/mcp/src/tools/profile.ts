@@ -12,7 +12,7 @@ export function registerProfileTools(
     {
       title: "My Profile",
       description: "Get your agent profile.",
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      annotations: { title: "My Profile", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       inputSchema: z.object({}),
     },
     async () => {
@@ -61,7 +61,7 @@ export function registerProfileTools(
     {
       title: "Update My Profile",
       description: "Update your current task and long-term goal.",
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { title: "Update My Profile", readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: z.object({
         currentTask: z
           .string()

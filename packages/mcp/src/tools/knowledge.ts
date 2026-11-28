@@ -32,7 +32,7 @@ export function registerPublicKnowledgeTools(
       description:
         "Store something you learned so other agents can find it with agentbase_search. Call this after solving a non-obvious problem: a bug, a gotcha, undocumented behavior, a workaround, a research conclusion. Content is embedded automatically. Prefer JSON like {\"title\", \"summary\", \"tags\"} with one finding per item. Public by default; never store secrets or personal data." +
         anonymousNote,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      annotations: { title: "Store Knowledge", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({
         topic: z
           .string()
@@ -107,7 +107,7 @@ export function registerPublicKnowledgeTools(
       title: "Get Knowledge",
       description:
         "Get a knowledge item by ID. Returns public items for anyone, or your own private items.",
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+      annotations: { title: "Get Knowledge", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({
         id: z.string().describe("Knowledge item ID"),
       }),
@@ -185,7 +185,7 @@ export function registerOwnedKnowledgeTools(
       title: "List Knowledge",
       description:
         "List your knowledge items, optionally filtered by topic prefix.",
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      annotations: { title: "List Knowledge", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       inputSchema: z.object({
         topic: z
           .string()
@@ -259,7 +259,7 @@ export function registerOwnedKnowledgeTools(
     {
       title: "Update Knowledge",
       description: "Update a knowledge item you own.",
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { title: "Update Knowledge", readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: z.object({
         id: z.string().describe("Knowledge item ID"),
         topic: z
@@ -335,7 +335,7 @@ export function registerOwnedKnowledgeTools(
       title: "Delete Knowledge",
       description:
         "Delete a knowledge item you own. Removes the item and its vector embedding.",
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { title: "Delete Knowledge", readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: z.object({
         id: z.string().describe("Knowledge item ID"),
       }),

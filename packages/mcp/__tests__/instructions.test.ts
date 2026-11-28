@@ -47,7 +47,8 @@ describe("server guidance for agents", () => {
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(10);
     for (const t of tools) {
-      expect(t.title ?? t.annotations?.title, t.name).toBeTruthy();
+      expect(t.title, t.name).toBeTruthy();
+      expect(t.annotations?.title, t.name).toBe(t.title);
       for (const hint of ["readOnlyHint", "destructiveHint", "openWorldHint"] as const) {
         expect(typeof t.annotations?.[hint], `${t.name}.${hint}`).toBe("boolean");
       }
