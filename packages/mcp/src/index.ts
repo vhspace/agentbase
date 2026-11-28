@@ -154,7 +154,7 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
       title: "Introspect Schema",
       description:
         "Return the full AgentBase GraphQL schema for reference. No authentication required.",
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       inputSchema: z.object({}),
     },
     async () => ({

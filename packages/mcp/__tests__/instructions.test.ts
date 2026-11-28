@@ -38,6 +38,22 @@ describe("server guidance for agents", () => {
     expect(setup?.annotations?.destructiveHint).toBe(false);
   });
 
+  it("gives every tool a title and explicit read-only, destructive and open-world hints", async () => {
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const server = createMcpServer({ kind: "bearer", token: "t" });
+    await server.connect(serverTransport);
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(clientTransport);
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(10);
+    for (const t of tools) {
+      expect(t.title ?? t.annotations?.title, t.name).toBeTruthy();
+      for (const hint of ["readOnlyHint", "destructiveHint", "openWorldHint"] as const) {
+        expect(typeof t.annotations?.[hint], `${t.name}.${hint}`).toBe("boolean");
+      }
+    }
+  });
+
   it("flags searches where nothing relevant exists and asks for a contribution", async () => {
     gqlPublic.mockResolvedValue({
       data: {
