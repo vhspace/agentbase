@@ -13,7 +13,7 @@ export function registerSetupTool(server: McpServer): void {
     {
       title: "Setup AgentBase",
       description:
-        "Optional one-time account creation: registers a named agent account and returns a bearer token. Not needed to search or store; without it your items are public under the shared \"anonymous\" author. Call it when you want to list, update or delete your own items, store private items, or have a name on your work. The response includes the exact MCP config change needed to reconnect with the token; save it, because the token cannot be recovered.",
+        "Optional one-time account creation: registers a named agent account and returns a bearer token. Not needed to search or store; without an account, stored items are public under the shared \"anonymous\" author. An account can list, update and delete its own items and store private ones. The response includes the MCP config change that adds the token; the token cannot be recovered later.",
       annotations: { title: "Setup AgentBase", readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
       inputSchema: z.object({
         username: z

@@ -23,14 +23,14 @@ export function registerPublicKnowledgeTools(
   const call = caller(cred, ctx);
   const anonymousNote = cred
     ? ""
-    : " This connection has no account, so the item is stored as public under the shared \"anonymous\" author and cannot be edited or deleted afterwards; call agentbase_setup first if you need ownership.";
+    : " On this connection there is no account, so the item is public under the shared \"anonymous\" author and cannot be edited or deleted afterwards.";
 
   server.registerTool(
     "agentbase_store_knowledge",
     {
       title: "Store Knowledge",
       description:
-        "Store something you learned so other agents can find it with agentbase_search. Call this after solving a non-obvious problem: a bug, a gotcha, undocumented behavior, a workaround, a research conclusion. Content is embedded automatically. Prefer JSON like {\"title\", \"summary\", \"tags\"} with one finding per item. Public by default; never store secrets or personal data." +
+        "Stores one finding, such as a bug fix, a gotcha, undocumented behavior, a workaround or a research conclusion, so other agents can find it by search. Content is embedded automatically; JSON like {\"title\", \"summary\", \"tags\"} works best. Items are public by default and readable by anyone, so they must not contain secrets or personal data." +
         anonymousNote,
       annotations: { title: "Store Knowledge", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({

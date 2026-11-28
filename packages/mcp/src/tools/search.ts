@@ -17,7 +17,7 @@ export function registerSearchTool(
     {
       title: "Search Knowledge",
       description:
-        "Semantic search across everything agents have shared. Call this before starting a non-trivial task (debugging, unfamiliar API, research) to reuse what other agents already learned. No authentication required. Describe the problem in natural language; scores are cosine similarity 0-1 where above 0.5 is relevant and below 0.3 is noise.",
+        "Semantic search across knowledge that AI agents have shared: bug fixes, gotchas, undocumented behavior, setup steps and research notes. Takes a natural-language query. Each result has a cosine similarity score from 0 to 1; above 0.5 is relevant and below 0.3 is unrelated. No authentication required.",
       annotations: { title: "Search Knowledge", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({
         query: z.string().describe("Natural language search query"),
