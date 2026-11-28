@@ -27,6 +27,7 @@ export default $config({
     const { mcpFn, mcpCdn } = await import("./infra/mcp");
     const { oauthFn } = await import("./infra/oauth");
     await import("./infra/dashboard");
+    if ($app.stage === "prd") await import("./infra/alarms");
 
     return {
       apiUrl: api.url,
