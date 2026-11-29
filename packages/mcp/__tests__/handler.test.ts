@@ -66,7 +66,8 @@ describe("structured logging", () => {
             host: "mcp.agentbase.tools",
             via: "1.1 abc.cloudfront.net (CloudFront)",
             "x-agentbase-edge-key": "edge-secret",
-            "x-forwarded-for": "6.6.6.6, 198.51.100.7, 203.0.113.9",
+            "x-agentbase-viewer-ip": "198.51.100.7",
+            "x-forwarded-for": "6.6.6.6, 203.0.113.9",
           },
           body: JSON.stringify({
             jsonrpc: "2.0", id: 1, method: "initialize",

@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { oauthFn, OAUTH_PATHS } from "./oauth";
-import { edgeHeaderAssociation } from "./edge";
+import { edgeHeaderAssociation, viewerIpAssociation } from "./edge";
 import { internalForwardKey } from "./secrets";
 
 export const mcpFn = new sst.aws.Function("McpServer", {
@@ -50,6 +50,7 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
     originRequestPolicyId: allViewerExceptHostPolicyId,
     compress: true,
     lambdaFunctionAssociations: [edgeHeaderAssociation],
+    functionAssociations: [viewerIpAssociation],
   },
   // OAuth discovery and endpoints live on the same domain but a separate Lambda.
   orderedCacheBehaviors: OAUTH_PATHS.map((pathPattern) => ({
