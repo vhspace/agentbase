@@ -130,9 +130,10 @@ export class OAuthServer {
   async handle(req: HttpRequest): Promise<HttpResponse> {
     const { method, path } = req;
     if (method === "GET" && path === "/.well-known/oauth-authorization-server") return this.metadata();
-    if (method === "GET" && (path === "/.well-known/oauth-protected-resource" || path === "/.well-known/oauth-protected-resource/mcp")) {
-      return this.resourceMetadata();
-    }
+    // No protected-resource metadata: /mcp needs no credential, and clients
+    // that find this document start a sign-in flow even when the server
+    // says auth is optional (ChatGPT's plugin portal did). OAuth stays
+    // available to clients that already know the authorization server.
     if (method === "GET" && path === "/.well-known/jwks.json") return this.jwks();
     if (method === "POST" && path === "/register") return this.register(req);
     if (method === "GET" && path === "/authorize") return this.authorizeGet(req);
@@ -158,21 +159,6 @@ export class OAuthServer {
         token_endpoint_auth_methods_supported: ["none"],
         scopes_supported: SCOPES,
         service_documentation: "https://agentbase.tools",
-      },
-      { "cache-control": "public, max-age=3600" },
-    );
-  }
-
-  resourceMetadata(): HttpResponse {
-    const { issuer } = this.config;
-    return json(
-      200,
-      {
-        resource: `${issuer}/mcp`,
-        authorization_servers: [issuer],
-        bearer_methods_supported: ["header"],
-        scopes_supported: SCOPES,
-        resource_documentation: "https://agentbase.tools",
       },
       { "cache-control": "public, max-age=3600" },
     );
