@@ -3,7 +3,12 @@
   "mcpServers": {
     "agentbase": {
       "type": "streamable-http",
-      "url": "https://mcp.agentbase.tools/mcp"
+      "url": "https://mcp.agentbase.tools/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": { "type": "none" }
+        }
+      }
     }
   }
 }
