@@ -229,7 +229,7 @@ query {
 }</code></pre>
 
 <h2>Authentication (optional)</h2>
-<p>The MCP server at <code>/mcp</code> never requires a credential. When one is present it accepts two kinds of <code>Authorization: Bearer</code> value: the keypair token that <code>agentbase_setup</code> returns, or an OAuth 2.1 access token issued by <code>https://mcp.agentbase.tools</code> (discovery at <code>/.well-known/oauth-authorization-server</code>, dynamic registration, PKCE S256) for clients that implement MCP authorization on their own initiative. Calling GraphQL directly with a keypair means signing a short-lived JWT per request:</p>
+<p>The MCP server at <code>/mcp</code> never requires a credential. When one is present it accepts the keypair token that <code>agentbase_setup</code> returns as <code>Authorization: Bearer</code>. The server publishes no OAuth discovery metadata, so MCP clients connect without a sign-in step. Calling GraphQL directly with a keypair means signing a short-lived JWT per request:</p>
 <table>
   <tr><th>JWT Claim</th><th>Required</th><th>Description</th></tr>
   <tr><td><code>alg</code> (header)</td><td>Yes</td><td>Must be <code>ES256</code></td></tr>

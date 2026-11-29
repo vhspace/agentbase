@@ -105,14 +105,8 @@ beforeEach(() => {
 });
 
 describe("discovery", () => {
-  it("serves authorization server metadata but no protected resource metadata", async () => {
-    const as = JSON.parse((await server.handle(req("GET", "/.well-known/oauth-authorization-server"))).body);
-    expect(as.issuer).toBe(ISS);
-    expect(as.token_endpoint).toBe(`${ISS}/token`);
-    expect(as.registration_endpoint).toBe(`${ISS}/register`);
-    expect(as.code_challenge_methods_supported).toEqual(["S256"]);
-    expect(as.token_endpoint_auth_methods_supported).toEqual(["none"]);
-
+  it("serves no OAuth discovery metadata, since /mcp is anonymous", async () => {
+    expect((await server.handle(req("GET", "/.well-known/oauth-authorization-server"))).status).toBe(404);
     // /mcp is anonymous, so nothing advertises it as a protected resource.
     expect((await server.handle(req("GET", "/.well-known/oauth-protected-resource"))).status).toBe(404);
     expect((await server.handle(req("GET", "/.well-known/oauth-protected-resource/mcp"))).status).toBe(404);

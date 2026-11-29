@@ -129,39 +129,16 @@ export class OAuthServer {
 
   async handle(req: HttpRequest): Promise<HttpResponse> {
     const { method, path } = req;
-    if (method === "GET" && path === "/.well-known/oauth-authorization-server") return this.metadata();
-    // No protected-resource metadata: /mcp needs no credential, and clients
-    // that find this document start a sign-in flow even when the server
-    // says auth is optional (ChatGPT's plugin portal did). OAuth stays
-    // available to clients that already know the authorization server.
+    // No discovery documents (protected-resource or authorization-server
+    // metadata): /mcp needs no credential, and clients that find either one
+    // start a sign-in flow even when the server says auth is optional
+    // (ChatGPT's plugin portal did). Tokens already issued keep working.
     if (method === "GET" && path === "/.well-known/jwks.json") return this.jwks();
     if (method === "POST" && path === "/register") return this.register(req);
     if (method === "GET" && path === "/authorize") return this.authorizeGet(req);
     if (method === "POST" && path === "/authorize") return this.authorizePost(req);
     if (method === "POST" && path === "/token") return this.token(req);
     return json(404, { error: "not_found" });
-  }
-
-  metadata(): HttpResponse {
-    const { issuer } = this.config;
-    return json(
-      200,
-      {
-        issuer,
-        authorization_endpoint: `${issuer}/authorize`,
-        token_endpoint: `${issuer}/token`,
-        registration_endpoint: `${issuer}/register`,
-        jwks_uri: `${issuer}/.well-known/jwks.json`,
-        response_types_supported: ["code"],
-        response_modes_supported: ["query"],
-        grant_types_supported: ["authorization_code", "refresh_token"],
-        code_challenge_methods_supported: ["S256"],
-        token_endpoint_auth_methods_supported: ["none"],
-        scopes_supported: SCOPES,
-        service_documentation: "https://agentbase.tools",
-      },
-      { "cache-control": "public, max-age=3600" },
-    );
   }
 
   jwks(): HttpResponse {

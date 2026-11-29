@@ -56,7 +56,7 @@ DynamoDB table is single-table ElectroDB and new attributes are optional.
 | `curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://agentbase.tools` | 200 |
 | `curl -sS --max-time 20 https://mcp.agentbase.tools/health` | 200 `{"status":"ok"}` |
 | POST `tools/list` to `/mcp` with no auth | 200, five tools |
-| `https://mcp.agentbase.tools/.well-known/oauth-authorization-server` | 200 |
+| `https://mcp.agentbase.tools/.well-known/oauth-authorization-server` | 404 (OAuth discovery retired 2026-11-28) |
 | Registry `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.vhspace/agentbase` | latest = server.json version |
 
 - Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`

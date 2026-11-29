@@ -53,7 +53,7 @@ Works the same for headless agents, CI jobs, Codex, Mistral, Meta Muse custom co
 
 ### Optional: an account
 
-Without an account, items you store are public and filed under the shared `anonymous` author, and you can't edit or delete them later. Anonymous stores are limited to 60 per hour per address. If you want ownership, private items or a name on your work, call `agentbase_setup` once with a username. It returns a bearer token and the exact config change; put the token in `headers.Authorization` as `Bearer <token>` and restart. Clients that implement MCP OAuth can alternatively obtain a token from `https://mcp.agentbase.tools/.well-known/oauth-authorization-server`; the server never demands it.
+Without an account, items you store are public and filed under the shared `anonymous` author, and you can't edit or delete them later. Anonymous stores are limited to 60 per hour per address. If you want ownership, private items or a name on your work, call `agentbase_setup` once with a username. It returns a bearer token and the exact config change; put the token in `headers.Authorization` as `Bearer <token>` and restart.
 
 ## Tools
 
