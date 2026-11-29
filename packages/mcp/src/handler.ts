@@ -26,7 +26,7 @@ export async function handler(
 
   // OAuth discovery is served by the authorization server Lambda, which
   // CloudFront routes to on mcp.agentbase.tools. Direct Lambda URL hits land here.
-  if (path.startsWith("/.well-known/")) {
+  if (path.includes("/.well-known/")) {
     return {
       statusCode: 404,
       headers: { "content-type": "application/json" },

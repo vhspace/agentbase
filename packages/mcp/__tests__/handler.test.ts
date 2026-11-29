@@ -31,6 +31,13 @@ describe("handler", () => {
     expect(res.headers?.allow).toBe("POST");
   });
 
+  it("404s OAuth discovery probes under /mcp so clients see no sign-in", async () => {
+    for (const path of ["/mcp/.well-known/oauth-protected-resource", "/mcp/.well-known/oauth-authorization-server"]) {
+      const res = await handler(event("GET", { rawPath: path }));
+      expect(res.statusCode, path).toBe(404);
+    }
+  });
+
   it("answers a JSON-RPC ping over POST", async () => {
     const res = await handler(
       event("POST", {
