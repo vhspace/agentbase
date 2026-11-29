@@ -106,11 +106,11 @@ Lingering is enabled. AWS credentials come from the `agentbase-prd` profile; if
 they expire, the run records it and stops AWS checks.
 
 ## Open items for the owner
-- Claude and ChatGPT directories: steps and text in
+- Claude directory: submitted 2026-11-28, in review at https://claude.ai/directory/manage/agentbase.
+- ChatGPT directory: steps and text in
   `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
   account to submit.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
-- Confirm the SNS alarm subscription email.
 
 ## Incidents
 - 2026-11-26: OAuth wall turned away every headless client for 17 days; zero
