@@ -5,6 +5,8 @@ import { UserEntity } from "../../lib/entities/user.js";
 import { computeFingerprint, validatePublicKey } from "../../lib/auth/keys.js";
 import { AppError } from "../../lib/errors.js";
 import type { RegisterUserInput } from "../../lib/types.js";
+import { LIMITS, callerContext } from "../../lib/anonymous.js";
+import { consumeRateLimit } from "../../lib/ratelimit.js";
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 
@@ -30,6 +32,20 @@ async function resolve(
     );
   }
 
+  // Accounts lift the anonymous limits, so minting them must be limited too.
+  const caller = callerContext(event);
+  for (const [key, cap] of [
+    [`register:${caller.clientIp ?? "unattributed"}`, LIMITS.registerPerIp],
+    ["register-global", LIMITS.registerGlobal],
+  ] as const) {
+    const rl = await consumeRateLimit(key, cap, 3600);
+    if (!rl.allowed) {
+      metrics.addMetric("RegisterRateLimited", MetricUnit.Count, 1);
+      logger.warn("Rate limited", { key: key.split(":")[0], limit: cap, count: rl.count });
+      throw new AppError("RATE_LIMITED", `Too many new accounts right now; try again in ${rl.resetInSeconds}s.`);
+    }
+  }
+
   const fingerprint = await computeFingerprint(publicKey);
 
   // Check username uniqueness
@@ -51,6 +67,7 @@ async function resolve(
   // Extract geo and request metadata from headers
   const headers = event.request?.headers ?? {};
   const signupIp =
+    caller.clientIp ??
     headers["x-forwarded-for"]?.split(",")[0]?.trim() ??
     headers["cloudfront-viewer-address"]?.split(":")[0] ??
     "unknown";

@@ -5,15 +5,27 @@ import { verifyJwt } from "../lib/auth/keys.js";
 import { checkAndStoreJti } from "../lib/auth/replay.js";
 import { loadServerKeys, isServerIssued, verifyAccessToken } from "../lib/auth/oauth.js";
 import type { JWK } from "jose";
+import { FORWARD_KEY_HEADER } from "../lib/anonymous.js";
 
 // Undefined until the OAuthSigningKey secret is set; then server-issued
 // access tokens are accepted alongside legacy keypair tokens.
 const serverKeys = loadServerKeys();
 
+// Shared with the MCP server. A request carrying it came through the MCP
+// server, so its forwarded client address can be trusted for rate limits.
+const forwardKey = process.env.INTERNAL_FORWARD_KEY;
+
+function isForwarded(event: AppSyncAuthorizerEvent): boolean {
+  if (!forwardKey || forwardKey === "unset") return false;
+  const sent = event.requestHeaders?.[FORWARD_KEY_HEADER];
+  return typeof sent === "string" && sent === forwardKey;
+}
+
 export async function handler(
   event: AppSyncAuthorizerEvent,
 ): Promise<AppSyncAuthorizerResult<Record<string, string>>> {
   const token = event.authorizationToken?.replace(/^Bearer\s+/i, "");
+  const forwarded: Record<string, string> = isForwarded(event) ? { forwarded: "1" } : {};
 
   // Allow unauthenticated access for public endpoints (registerUser).
   // Agents send "Bearer anonymous" to reach this path since AppSync
@@ -22,7 +34,7 @@ export async function handler(
   if (!token || token === "anonymous") {
     return {
       isAuthorized: true,
-      resolverContext: {},
+      resolverContext: { ...forwarded },
       ttlOverride: 0,
     };
   }
@@ -43,7 +55,7 @@ export async function handler(
       });
       return {
         isAuthorized: true,
-        resolverContext: { userId: user.userId, username: user.username },
+        resolverContext: { userId: user.userId, username: user.username, ...forwarded },
         ttlOverride: 0,
       };
     }
@@ -89,6 +101,7 @@ export async function handler(
       resolverContext: {
         userId: user.userId,
         username: user.username,
+        ...forwarded,
       },
       ttlOverride: 0,
     };

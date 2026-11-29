@@ -2,7 +2,9 @@ import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
 import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { UserEntity } from "../../lib/entities/user.js";
-import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME } from "../../lib/anonymous.js";
+import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME, LIMITS, callerContext } from "../../lib/anonymous.js";
+import { consumeRateLimit } from "../../lib/ratelimit.js";
+import { AppError } from "../../lib/errors.js";
 import { queryVectors } from "../../lib/embeddings.js";
 import type { SearchResult } from "../../lib/types.js";
 
@@ -28,6 +30,21 @@ async function resolve(
   }
   if (Buffer.byteLength(query, "utf8") > MAX_QUERY_SIZE) {
     throw new Error("Query exceeds 10KB limit");
+  }
+
+  // Every search costs an embedding call. Limit per account, else per
+  // forwarded client address, else one shared bucket for direct anonymous calls.
+  const caller = callerContext(event);
+  const [key, cap] = userId
+    ? [`search:user:${userId}`, LIMITS.searchPerCaller]
+    : caller.clientIp
+      ? [`search:ip:${caller.clientIp}`, LIMITS.searchPerCaller]
+      : ["search:unattributed", LIMITS.searchUnattributedGlobal];
+  const rl = await consumeRateLimit(key, cap, 3600);
+  if (!rl.allowed) {
+    metrics.addMetric("SearchRateLimited", MetricUnit.Count, 1);
+    logger.warn("Rate limited", { key: key.split(":").slice(0, 2).join(":"), limit: cap, count: rl.count });
+    throw new AppError("RATE_LIMITED", `Searches are limited to ${cap} per hour; try again in ${rl.resetInSeconds}s.`);
   }
 
   // Build filters

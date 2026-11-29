@@ -55,6 +55,7 @@ describe("structured logging", () => {
   it("records client identity from initialize and the forwarded IP behind the CDN", async () => {
     const lines: string[] = [];
     const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
+    process.env.INTERNAL_FORWARD_KEY = "edge-secret";
     try {
       await handler(
         event("POST", {
@@ -64,7 +65,8 @@ describe("structured logging", () => {
             accept: "application/json, text/event-stream",
             host: "mcp.agentbase.tools",
             via: "1.1 abc.cloudfront.net (CloudFront)",
-            "x-forwarded-for": "198.51.100.7, 203.0.113.9",
+            "x-agentbase-edge-key": "edge-secret",
+            "x-forwarded-for": "6.6.6.6, 198.51.100.7, 203.0.113.9",
           },
           body: JSON.stringify({
             jsonrpc: "2.0", id: 1, method: "initialize",
@@ -74,6 +76,7 @@ describe("structured logging", () => {
       );
     } finally {
       spy.mockRestore();
+      delete process.env.INTERNAL_FORWARD_KEY;
     }
     const req = lines.map((l) => JSON.parse(l)).find((e) => e.message === "MCP request");
     expect(req).toMatchObject({
@@ -82,6 +85,7 @@ describe("structured logging", () => {
       clientVersion: "2.1.0",
       protocolVersion: "2025-06-18",
       clientIp: "198.51.100.7",
+      clientKind: "agent",
       viaCdn: true,
       host: "mcp.agentbase.tools",
     });

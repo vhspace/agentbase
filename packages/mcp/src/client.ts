@@ -15,6 +15,9 @@ function contextHeaders(ctx?: RequestContext): Record<string, string> {
   const h: Record<string, string> = {};
   if (ctx?.clientIp) h["x-agentbase-client-ip"] = ctx.clientIp;
   if (ctx?.userAgent) h["x-agentbase-user-agent"] = ctx.userAgent.slice(0, 256);
+  // Lets the API's authorizer trust the two headers above; see src/lib/anonymous.ts.
+  const key = process.env.INTERNAL_FORWARD_KEY;
+  if (key && key !== "unset") h["x-agentbase-forward-key"] = key;
   return h;
 }
 

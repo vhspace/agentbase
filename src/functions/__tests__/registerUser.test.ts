@@ -29,6 +29,11 @@ vi.mock("../../lib/powertools.js", () => ({
   MetricUnit: { Count: "Count" },
 }));
 
+const mockRateLimit = vi.fn(async () => ({ allowed: true, count: 1, limit: 10, resetInSeconds: 100 }));
+vi.mock("../../lib/ratelimit.js", () => ({
+  consumeRateLimit: (...args: unknown[]) => mockRateLimit(...(args as [])),
+}));
+
 const { handler } = await import("../resolvers/registerUser.js");
 
 function makeEvent(
@@ -64,6 +69,14 @@ describe("registerUser", () => {
 
     const { publicKey } = await generateKeyPair("ES256", { extractable: true });
     publicJwk = await exportJWK(publicKey);
+  });
+
+  it("refuses new accounts once an address is over its hourly limit", async () => {
+    mockRateLimit.mockResolvedValueOnce({ allowed: false, count: 11, limit: 10, resetInSeconds: 30 });
+    await expect(
+      handler(makeEvent({ username: "flood-1", publicKey: publicJwk })),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("registers a valid user", async () => {

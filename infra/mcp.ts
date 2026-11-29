@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { oauthFn, OAUTH_PATHS } from "./oauth";
 import { edgeHeaderAssociation } from "./edge";
+import { internalForwardKey } from "./secrets";
 
 export const mcpFn = new sst.aws.Function("McpServer", {
   handler: "packages/mcp/src/handler.handler",
@@ -19,6 +20,7 @@ export const mcpFn = new sst.aws.Function("McpServer", {
   },
   environment: {
     GRAPHQL_ENDPOINT: api.url,
+    INTERNAL_FORWARD_KEY: internalForwardKey.value,
     ...($app.stage === "prd" ? { MCP_URL: "https://mcp.agentbase.tools/mcp" } : {}),
   },
 });
@@ -65,6 +67,7 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
     {
       domainName: mcpOriginHostname,
       originId: "mcp-lambda",
+      customHeaders: [{ name: "x-agentbase-edge-key", value: internalForwardKey.value }],
       customOriginConfig: {
         httpPort: 80,
         httpsPort: 443,

@@ -6,6 +6,8 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createMcpServer } from "./index.js";
 import { parseAuthorization } from "./auth.js";
 import { log } from "./log.js";
+import { classifyClient } from "./clientKind.js";
+import { clientIpFrom } from "./clientIp.js";
 
 
 export async function handler(
@@ -45,6 +47,7 @@ export async function handler(
       host: event.headers?.["host"],
       sourceIp: event.requestContext.http.sourceIp,
       userAgent: event.requestContext.http.userAgent,
+      clientKind: classifyClient(event.requestContext.http.userAgent),
       rpcMethod: "unknown",
       rejected: "method_not_allowed",
     });
@@ -63,6 +66,16 @@ export async function handler(
   // return a JSON-RPC error that clients can't parse.
   const contentType = event.headers?.["content-type"] ?? "";
   if (method === "POST" && !contentType.includes("application/json")) {
+    log("INFO", "MCP request", {
+      method,
+      path,
+      sourceIp: event.requestContext.http.sourceIp,
+      userAgent: event.requestContext.http.userAgent,
+      clientKind: classifyClient(event.requestContext.http.userAgent),
+      contentType,
+      rpcMethod: "unknown",
+      rejected: "unsupported_media_type",
+    });
     return {
       statusCode: 415,
       headers: { "content-type": "application/json" },
@@ -124,16 +137,13 @@ export async function handler(
     }
   }
 
-  // Behind CloudFront the connecting IP is an edge node; the real client is
-  // the first hop in X-Forwarded-For. Direct Lambda URL hits have no Via.
-  const forwardedFor = event.headers?.["x-forwarded-for"];
-  const clientIp = forwardedFor?.split(",")[0]?.trim() || event.requestContext.http.sourceIp;
+  const { clientIp, viaEdge } = clientIpFrom(event);
 
   const requestContext = {
     method,
     path,
     host: event.headers?.["host"],
-    viaCdn: !!event.headers?.["via"],
+    viaCdn: viaEdge,
     clientIp,
     sourceIp: event.requestContext.http.sourceIp,
     userAgent: event.requestContext.http.userAgent,
@@ -142,6 +152,7 @@ export async function handler(
     rpcMethod,
     tool,
     clientName: client.name,
+    clientKind: classifyClient(event.requestContext.http.userAgent, client.name),
     clientVersion: client.version,
     protocolVersion: client.protocolVersion ?? event.headers?.["mcp-protocol-version"],
     sessionId: event.headers?.["mcp-session-id"],
@@ -172,13 +183,24 @@ export async function handler(
   const body = await response.text();
   const duration = Date.now() - start;
 
+  // Why a call failed: the tool's error text, or the JSON-RPC error (an
+  // unknown method, bad params, or the SDK refusing a protocol version).
   let toolError: boolean | undefined;
-  if (tool && response.status === 200) {
-    try {
-      toolError = JSON.parse(body)?.result?.isError === true;
-    } catch {
-      // streamed or non-JSON body; leave undefined
+  let errorCode: number | undefined;
+  let errorMessage: string | undefined;
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed?.error) {
+      errorCode = parsed.error.code;
+      errorMessage = String(parsed.error.message ?? "").slice(0, 200);
+    } else if (tool) {
+      toolError = parsed?.result?.isError === true;
+      if (toolError) {
+        errorMessage = String(parsed.result.content?.[0]?.text ?? "").slice(0, 200);
+      }
     }
+  } catch {
+    // streamed or non-JSON body; leave undefined
   }
 
   log("INFO", "MCP response", {
@@ -186,8 +208,13 @@ export async function handler(
     rpcMethod,
     tool,
     toolError,
+    errorCode,
+    errorMessage,
     clientName: client.name,
+    clientKind: requestContext.clientKind,
+    clientIp,
     userAgent: event.requestContext.http.userAgent,
+    protocolVersion: requestContext.protocolVersion,
     authenticated,
     durationMs: duration,
   });

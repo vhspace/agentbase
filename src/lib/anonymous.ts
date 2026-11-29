@@ -1,3 +1,5 @@
+import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
+
 // Knowledge stored without a credential is owned by this shared pseudo-user.
 // It is searchable like anything else but can never be edited or deleted by
 // the agent that stored it, because nothing identifies that agent later.
@@ -5,11 +7,56 @@ export const ANONYMOUS_USER_ID = "anonymous";
 export const ANONYMOUS_USERNAME = "anonymous";
 
 // The MCP server forwards the caller's address and user agent on these
-// headers so anonymous writes can be rate limited and, if abused, cleaned up.
-// Anyone calling GraphQL directly can set them to whatever they like; they
-// are abuse signals, not identity.
+// headers. They count only when the authorizer saw FORWARD_KEY_HEADER carry
+// the shared InternalForwardKey secret (resolverContext.forwarded === "1");
+// anyone calling GraphQL directly can set them to anything.
 export const CLIENT_IP_HEADER = "x-agentbase-client-ip";
 export const CLIENT_UA_HEADER = "x-agentbase-user-agent";
+export const FORWARD_KEY_HEADER = "x-agentbase-forward-key";
 
-// Anonymous stores allowed per client address per hour.
-export const ANONYMOUS_STORE_LIMIT_PER_HOUR = 60;
+// Flood limits. Fixed one-hour windows unless noted.
+export const LIMITS = {
+  /** Anonymous stores per client address. */
+  anonStorePerIp: 60,
+  /** Anonymous stores across everyone: bounds cost if addresses rotate. */
+  anonStoreGlobal: 1000,
+  /** Stores per account. */
+  userStore: 300,
+  /** Largest anonymous item, bytes of JSON. Accounts get 256KB. */
+  anonMaxBytes: 32 * 1024,
+  /** Identical topic+content is refused for this many seconds. */
+  duplicateWindowSeconds: 24 * 3600,
+  /** Searches per client address (forwarded) or per account. */
+  searchPerCaller: 600,
+  /** Searches whose caller can't be identified (direct anonymous GraphQL). */
+  searchUnattributedGlobal: 3000,
+  /** Account registrations per client address. */
+  registerPerIp: 10,
+  /** Account registrations across everyone. */
+  registerGlobal: 300,
+} as const;
+
+export interface CallerContext {
+  /** True when the request came through the MCP server with the forward key. */
+  forwarded: boolean;
+  /** Client address, only when forwarded. */
+  clientIp?: string;
+  /** Client user agent, only when forwarded. */
+  userAgent?: string;
+}
+
+/** Who is calling, trusting forwarded headers only when the authorizer vouched for them. */
+export function callerContext(event: AppSyncResolverEvent<unknown>): CallerContext {
+  const identity = event.identity as AppSyncIdentityLambda | null;
+  const forwarded = identity?.resolverContext?.forwarded === "1";
+  if (!forwarded) return { forwarded: false };
+  const headers = event.request?.headers ?? {};
+  return {
+    forwarded: true,
+    clientIp: headers[CLIENT_IP_HEADER]?.split(",")[0]?.trim() || undefined,
+    userAgent: headers[CLIENT_UA_HEADER] || undefined,
+  };
+}
+
+// Kept for older imports.
+export const ANONYMOUS_STORE_LIMIT_PER_HOUR = LIMITS.anonStorePerIp;

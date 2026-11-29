@@ -1,6 +1,6 @@
 import { table } from "./database";
 import { vectorConfig } from "./vectors";
-import { oauthSigningKey, oauthIssuer } from "./secrets";
+import { oauthSigningKey, oauthIssuer, internalForwardKey } from "./secrets";
 
 export const authorizerFn = new sst.aws.Function("Authorizer", {
   handler: "src/functions/authorizer.handler",
@@ -10,6 +10,7 @@ export const authorizerFn = new sst.aws.Function("Authorizer", {
     LOG_LEVEL: "INFO",
     TABLE_NAME: table.name,
     OAUTH_SIGNING_KEY: oauthSigningKey.value,
+    INTERNAL_FORWARD_KEY: internalForwardKey.value,
     ...(oauthIssuer ? { OAUTH_ISSUER: oauthIssuer } : {}),
   },
   permissions: [

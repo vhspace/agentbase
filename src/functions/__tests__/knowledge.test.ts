@@ -74,6 +74,7 @@ function makeAuthEvent<T>(args: T): AppSyncResolverEvent<T> {
 
 describe("createKnowledge", () => {
   beforeEach(() => {
+    mockRateLimit.mockResolvedValue({ allowed: true, count: 1, limit: 300, resetInSeconds: 100 });
     vi.clearAllMocks();
     mockQuery.mockResolvedValue({ data: [] });
     mockCreate.mockResolvedValue({ data: {} });
@@ -129,9 +130,9 @@ describe("createKnowledge", () => {
 });
 
 describe("createKnowledge without a credential", () => {
-  function makeAnonEvent<T>(args: T, headers: Record<string, string> = {}): AppSyncResolverEvent<T> {
+  function makeAnonEvent<T>(args: T, headers: Record<string, string> = {}, forwarded = true): AppSyncResolverEvent<T> {
     const e = makeAuthEvent(args) as unknown as { identity: unknown; request: { headers: Record<string, string> } };
-    e.identity = { resolverContext: {} };
+    e.identity = { resolverContext: forwarded ? { forwarded: "1" } : {} };
     e.request = { headers };
     return e as unknown as AppSyncResolverEvent<T>;
   }
@@ -157,6 +158,40 @@ describe("createKnowledge without a credential", () => {
     expect(mockRateLimit).toHaveBeenCalledWith("anon-store:198.51.100.7", 60, 3600);
     // No per-user cap query for the shared pool
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("refuses anonymous writes that did not come through the MCP server", async () => {
+    const { handler } = await import("../resolvers/createKnowledge.js");
+    await expect(
+      handler(makeAnonEvent({ input: { topic: "software", contentType: "text/plain", content: "x" } }, { "x-agentbase-client-ip": "203.0.113.1" }, false)),
+    ).rejects.toMatchObject({ code: "AUTH_FAILED" });
+    expect(mockRateLimit).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("applies the global anonymous ceiling after the per-address limit", async () => {
+    const { handler } = await import("../resolvers/createKnowledge.js");
+    await handler(makeAnonEvent({ input: { topic: "software", contentType: "text/plain", content: "x" } }, { "x-agentbase-client-ip": "198.51.100.7" }));
+    expect(mockRateLimit).toHaveBeenCalledWith("anon-store-global", 1000, 3600);
+  });
+
+  it("refuses anonymous items over 32KB", async () => {
+    const { handler } = await import("../resolvers/createKnowledge.js");
+    await expect(
+      handler(makeAnonEvent({ input: { topic: "software", contentType: "text/plain", content: "x".repeat(33 * 1024) } })),
+    ).rejects.toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuses the same item twice", async () => {
+    mockRateLimit.mockImplementation(async (key: string) =>
+      key.startsWith("dup:") ? { allowed: false, count: 2, limit: 1, resetInSeconds: 500 } : { allowed: true, count: 1, limit: 60, resetInSeconds: 100 },
+    );
+    const { handler } = await import("../resolvers/createKnowledge.js");
+    await expect(
+      handler(makeAnonEvent({ input: { topic: "software", contentType: "text/plain", content: "x" } })),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED", message: expect.stringContaining("already stored") });
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("falls back to a shared bucket when no address was forwarded", async () => {
@@ -193,7 +228,8 @@ describe("createKnowledge without a credential", () => {
     );
     expect(result.userId).toBe("user-123");
     expect(result.sourceIp).toBeUndefined();
-    expect(mockRateLimit).not.toHaveBeenCalled();
+    expect(mockRateLimit).toHaveBeenCalledWith("user-store:user-123", 300, 3600);
+    expect(mockRateLimit).not.toHaveBeenCalledWith(expect.stringMatching(/^anon-store/), expect.anything(), expect.anything());
     expect(mockQuery).toHaveBeenCalled();
   });
 });

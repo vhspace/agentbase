@@ -5,17 +5,22 @@ import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { storeEmbedding } from "../../lib/embeddings.js";
 import { AppError } from "../../lib/errors.js";
 import type { CreateKnowledgeInput } from "../../lib/types.js";
-import {
-  ANONYMOUS_USER_ID,
-  ANONYMOUS_STORE_LIMIT_PER_HOUR,
-  CLIENT_IP_HEADER,
-  CLIENT_UA_HEADER,
-} from "../../lib/anonymous.js";
+import { createHash } from "node:crypto";
+import { ANONYMOUS_USER_ID, LIMITS, callerContext } from "../../lib/anonymous.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024; // 256KB
 const MAX_ITEMS_PER_USER = 10_000;
+
+async function limitOrThrow(key: string, limit: number, windowSeconds: number, metric: string, message: (resetIn: number) => string) {
+  const rl = await consumeRateLimit(key, limit, windowSeconds);
+  if (!rl.allowed) {
+    metrics.addMetric(metric, MetricUnit.Count, 1);
+    logger.warn("Rate limited", { key: key.split(":")[0], limit, count: rl.count });
+    throw new AppError("RATE_LIMITED", message(rl.resetInSeconds));
+  }
+}
 
 async function resolve(
   event: AppSyncResolverEvent<{ input: CreateKnowledgeInput }>,
@@ -24,36 +29,43 @@ async function resolve(
   const authedUserId = identity?.resolverContext?.userId;
   const anonymous = !authedUserId;
   const userId = authedUserId ?? ANONYMOUS_USER_ID;
+  const caller = callerContext(event);
+  const sourceIp = caller.clientIp;
+  const sourceUserAgent = caller.userAgent;
 
   const { input } = event.arguments;
   const { topic, contentType, content } = input;
   const language = input.language ?? "en-CA";
   const visibility = input.visibility ?? "public";
 
-  // Anonymous writes: nobody can ever read a private anonymous item, and the
-  // only brake on abuse is a per-address rate limit.
-  const headers = event.request?.headers ?? {};
-  const sourceIp = headers[CLIENT_IP_HEADER]?.split(",")[0]?.trim() || undefined;
-  const sourceUserAgent = headers[CLIENT_UA_HEADER] || undefined;
   if (anonymous) {
+    // Only the MCP server can vouch for the caller's address; without it the
+    // per-address limit is meaningless, so direct anonymous writes are refused.
+    if (!caller.forwarded) {
+      throw new AppError(
+        "AUTH_FAILED",
+        "Anonymous stores go through the MCP server at https://mcp.agentbase.tools/mcp. Direct API writes need an account.",
+      );
+    }
     if (visibility === "private") {
       throw new AppError(
         "VALIDATION_ERROR",
         "Anonymous items are always public. Connect with an account to store private items.",
       );
     }
-    const rl = await consumeRateLimit(
-      `anon-store:${sourceIp ?? "unknown"}`,
-      ANONYMOUS_STORE_LIMIT_PER_HOUR,
-      3600,
+    await limitOrThrow(
+      `anon-store:${sourceIp ?? "unknown"}`, LIMITS.anonStorePerIp, 3600, "AnonymousStoreRateLimited",
+      (r) => `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
     );
-    if (!rl.allowed) {
-      metrics.addMetric("AnonymousStoreRateLimited", MetricUnit.Count, 1);
-      throw new AppError(
-        "RATE_LIMITED",
-        `Anonymous stores are limited to ${rl.limit} per hour per address; try again in ${rl.resetInSeconds}s or connect with an account.`,
-      );
-    }
+    await limitOrThrow(
+      "anon-store-global", LIMITS.anonStoreGlobal, 3600, "AnonymousStoreGlobalLimited",
+      (r) => `AgentBase is taking too many anonymous stores right now; try again in ${r}s or connect with an account.`,
+    );
+  } else {
+    await limitOrThrow(
+      `user-store:${userId}`, LIMITS.userStore, 3600, "UserStoreRateLimited",
+      (r) => `Stores are limited to ${LIMITS.userStore} per hour per account; try again in ${r}s.`,
+    );
   }
 
   // Validate topic
@@ -66,9 +78,23 @@ async function resolve(
 
   // Validate content size
   const contentStr = JSON.stringify(content);
-  if (Buffer.byteLength(contentStr, "utf8") > MAX_CONTENT_SIZE) {
+  const contentBytes = Buffer.byteLength(contentStr, "utf8");
+  if (contentBytes > MAX_CONTENT_SIZE) {
     throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
   }
+  if (anonymous && contentBytes > LIMITS.anonMaxBytes) {
+    throw new AppError(
+      "PAYLOAD_TOO_LARGE",
+      `Anonymous items are limited to ${LIMITS.anonMaxBytes / 1024}KB; store one finding per item, or connect with an account.`,
+    );
+  }
+
+  // The same finding stored twice is spam or a retry loop either way.
+  const digest = createHash("sha256").update(`${topic}\n${contentStr}`).digest("hex").slice(0, 32);
+  await limitOrThrow(
+    `dup:${digest}`, 1, LIMITS.duplicateWindowSeconds, "DuplicateStoreRefused",
+    () => "This exact item was already stored recently; search for it instead of storing it again.",
+  );
 
   // Check per-user item limit. The anonymous pool is shared, so the cap
   // makes no sense there; the rate limit above is its brake.
@@ -120,6 +146,8 @@ async function resolve(
     knowledgeId,
     topic,
     contentType,
+    contentBytes,
+    forwarded: caller.forwarded,
   });
 
   return item;
