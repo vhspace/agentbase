@@ -67,13 +67,61 @@ Lambda log groups: `/aws/lambda/agentbase-prd-McpServerFunction-mcnbataa`,
 `/aws/lambda/agentbase-prd-OAuthServerFunction-dmonfudz`,
 `/aws/lambda/agentbase-prd-AuthorizerFunction-okaztkac`.
 
-- MCP traffic: `message = "MCP request"` with `rpcMethod`, `tool`,
-  `clientName`, `userAgent`, `authenticated`.
-- Tool outcomes: `message = "MCP response"` with `tool`, `toolError`, `statusCode`.
-- Anonymous stores: resolver log line with `anonymous = true`; rate-limit
-  denials emit metric `AnonymousStoreRateLimited`.
+Saved queries (CloudWatch > Logs Insights > Saved queries > `agentbase/`,
+defined in `infra/queries.ts`), all on the MCP log group:
+
+| Query | Answers |
+| --- | --- |
+| `agentbase/agent-tool-calls` | Which non-crawler clients called which tools, with errors. The usage number. |
+| `agentbase/connections-by-kind` | Daily connections and addresses by client kind. |
+| `agentbase/new-clients` | Client names in the window, newest first. |
+| `agentbase/searches-and-misses` | What agents searched for and whether anything relevant came back. |
+| `agentbase/failures` | Tool and JSON-RPC failures with status, code and reason. |
+
+Every `MCP request` and `MCP response` line carries `clientKind`: `agent` for
+known runtimes such as Claude, Codex and Cursor, `crawler` for directories,
+monitors and probes, `library` for bare HTTP stacks, and `other` for
+everything else. Read `other`: new real agents land there, such as naphtha
+and roi-agent on 2026-11-28. The rules live in `packages/mcp/src/clientKind.ts`.
+`MCP response` also has `clientIp`, `protocolVersion`, `errorCode` and
+`errorMessage`. `Knowledge search` has the query text, result count, best
+score and `relevant`. The privacy policy covers logging addresses and queries.
+
+- Anonymous stores: resolver line `Knowledge created` with `anonymous`,
+  `contentBytes` and `forwarded`.
+- Flood limits: `Rate limited` WARN lines in the resolver logs, and metrics
+  `AnonymousStoreRateLimited`, `AnonymousStoreGlobalLimited`,
+  `UserStoreRateLimited`, `DuplicateStoreRefused`, `SearchRateLimited` and
+  `RegisterRateLimited`.
 - Cost: `aws ce get-cost-and-usage` filtered `Not RECORD_TYPE in [Credit, Refund]`.
   About $0.60/month gross, mostly Route 53; credits cover it.
+
+## Flood limits
+Numbers in `src/lib/anonymous.ts` (`LIMITS`), all per hour unless noted:
+
+| Limit | Value |
+| --- | --- |
+| Anonymous stores per address | 60 |
+| Anonymous stores overall | 1000 |
+| Stores per account | 300 |
+| Anonymous item size | 32KB (accounts 256KB) |
+| Identical topic and content | refused for 24h |
+| Searches per address or account | 600 |
+| Searches with no identifiable caller | 3000 overall |
+| New accounts per address | 10 |
+| New accounts overall | 300 |
+
+The client address comes from `x-agentbase-viewer-ip`, which a CloudFront
+viewer-request function (`StampViewerIp`, `infra/edge.ts`) writes on every
+request. The MCP server trusts it only when CloudFront's secret origin header
+`x-agentbase-edge-key` matches the `InternalForwardKey` secret. The MCP server
+sends that secret on to AppSync as `x-agentbase-forward-key`, and the authorizer
+then sets `forwarded` in the resolver context. Anonymous stores without
+`forwarded`, such as direct GraphQL calls, are refused. If the secret is ever
+unset, anonymous stores stop working. To rotate it, run
+`sst secret set InternalForwardKey "$(openssl rand -hex 32)" --stage prd`, then
+deploy. Verified 2026-11-29 with forged `X-Forwarded-For` and viewer-ip
+headers. The log recorded the real address.
 
 ## Known noise
 | Pattern | Scope | Note |
