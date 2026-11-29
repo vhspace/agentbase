@@ -28,6 +28,7 @@ export default $config({
     const { oauthFn } = await import("./infra/oauth");
     await import("./infra/dashboard");
     if ($app.stage === "prd") await import("./infra/alarms");
+    await import("./infra/queries");
 
     return {
       apiUrl: api.url,
