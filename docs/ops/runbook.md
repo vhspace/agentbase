@@ -107,7 +107,7 @@ they expire, the run records it and stops AWS checks.
 
 ## Open items for the owner
 - Claude directory: submitted 2026-11-28, in review at https://claude.ai/directory/manage/agentbase.
-- ChatGPT directory: steps and text in
+- ChatGPT directory: draft configured at platform.openai.com/plugins (no auth, domain verified, test cases in); needs a demo video URL, then Submit for review. Steps and text in
   `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
   account to submit.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
