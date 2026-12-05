@@ -10,7 +10,7 @@ export type ClientKind = "agent" | "crawler" | "library" | "other";
 const AGENT = /claude-user|claude-code|anthropic\/|codex|cursor|windsurf|cline|roo-?code|goose|continue|copilot|gemini|chatgpt|openai-mcp|zed|coda-agent-runtime|mcp-remote|langchain|crewai|autogen|openai-agents/i;
 
 // Directory crawlers, uptime monitors, scanners and research probes.
-const CRAWLER = /bot\b|bot\/|crawl|spider|probe|prober|monitor|liveness|health|check|collector|scanner|scoring|census|index|catalog|registry|research|survey|watch|observer|bench|rank|scout|glama|smithery|pulsemcp|mcpbeat|sentinel|fixter|talaria|histor|hostedmcp|cloudfront|facebookexternalhit|mozilla\/5\.0/i;
+const CRAWLER = /bot\b|bot\/|crawl|spider|probe|prober|monitor|liveness|health|check|collector|scanner|scoring|census|index|catalog|registry|research|measurement|survey|watch|observer|bench|rank|scout|glama|smithery|pulsemcp|mcpbeat|sentinel|fixter|talaria|histor|hostedmcp|cloudfront|facebookexternalhit|mozilla\/5\.0/i;
 
 // Generic HTTP stacks: could be an agent or a script, the name says nothing.
 const LIBRARY = /^(node|undici|bun|deno|curl|wget|python-httpx|python-requests|python\/|aiohttp|go-http-client|okhttp|axios|java|ruby|php|ai-sdk)/i;
