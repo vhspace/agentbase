@@ -10,7 +10,7 @@ export const mcpFn = new sst.aws.Function("McpServer", {
   memory: "256 MB",
   nodejs: {
     install: [
-      "@modelcontextprotocol/sdk",
+      "@modelcontextprotocol/server",
       "jose",
       "zod",
     ],

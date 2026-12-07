@@ -1,13 +1,16 @@
 import { createServer } from "node:http";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import * as z from "zod/v4";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveMcp } from "./mcpHttp.js";
+import * as z from "zod";
 import { parseAuthorization, type Credential } from "./auth.js";
 import { registerSetupTool } from "./tools/setup.js";
 import { registerPublicKnowledgeTools, registerOwnedKnowledgeTools } from "./tools/knowledge.js";
 import type { RequestContext } from "./client.js";
 import { registerSearchTool } from "./tools/search.js";
 import { registerProfileTools } from "./tools/profile.js";
+
+// Keep in step with server.json (a test checks).
+export const SERVER_VERSION = "0.1.3";
 
 const GRAPHQL_SCHEMA = `type Query {
   me: User! @aws_lambda
@@ -138,7 +141,7 @@ Without an account your items are public and filed under the shared "anonymous" 
 
 export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpServer {
   const server = new McpServer(
-    { name: "agentbase", version: "0.1.1" },
+    { name: "agentbase", version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
 
@@ -218,13 +221,20 @@ function createHttpServer(_port: number) {
   }
 
   const cred = parseAuthorization(req.headers.authorization);
-  const server = createMcpServer(cred);
-  const transport = new StreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (typeof v === "string") headers.set(k, v);
+  }
+  const request = new Request(`http://${req.headers.host ?? "localhost"}${req.url ?? "/"}`, {
+    method: req.method,
+    headers,
+    body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
   });
-
-  await server.connect(transport);
-  await transport.handleRequest(req, res);
+  const response = await serveMcp(request, () => createMcpServer(cred));
+  res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+  res.end(await response.text());
   });
 }
 

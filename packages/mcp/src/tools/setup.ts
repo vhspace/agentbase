@@ -1,5 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import * as z from "zod/v4";
+import type { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod";
 import { generateKeypair, encodeToken } from "../auth.js";
 import { gqlPublic } from "../client.js";
 

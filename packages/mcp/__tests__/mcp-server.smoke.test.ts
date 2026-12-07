@@ -5,13 +5,10 @@
  * Run with: cd packages/mcp && pnpm test:smoke
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createServer, type Server } from "node:http";
-import { createMcpServer } from "../src/index.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import type { Server } from "node:http";
+import { startServer } from "../src/index.js";
 import { generateKeypair, encodeToken, decodeToken } from "../src/auth.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -22,35 +19,11 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 let httpServer: Server;
 
-/** Create a local HTTP server that mirrors the production handler */
+/** Start the same local HTTP server `agentbase-mcp` runs */
 function startTestServer(): Promise<Server> {
   return new Promise((resolve) => {
-    const server = createServer(async (req, res) => {
-      if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ status: "ok" }));
-        return;
-      }
-
-      const authHeader = req.headers.authorization;
-      let keys: { privateKey: any; publicKey: any } | undefined;
-      if (authHeader?.startsWith("Bearer ")) {
-        try {
-          keys = decodeToken(authHeader.slice(7));
-        } catch {
-          // proceed without auth
-        }
-      }
-
-      const mcpServer = createMcpServer(keys);
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: undefined,
-      });
-      await mcpServer.connect(transport);
-      await transport.handleRequest(req, res);
-    });
-
-    server.listen(PORT, "127.0.0.1", () => resolve(server));
+    const server = startServer(PORT);
+    server.once("listening", () => resolve(server));
   });
 }
 

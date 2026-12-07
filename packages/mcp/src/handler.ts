@@ -2,8 +2,8 @@ import type {
   APIGatewayProxyEventV2,
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createMcpServer } from "./index.js";
+import { serveMcp } from "./mcpHttp.js";
 import { parseAuthorization } from "./auth.js";
 import { log } from "./log.js";
 import { classifyClient } from "./clientKind.js";
@@ -125,6 +125,15 @@ export async function handler(
       if (rpcMethod === "tools/call" && typeof body.params?.name === "string") {
         tool = body.params.name;
       }
+      // 2026-07-28 requests carry client identity in a per-request envelope.
+      const meta = body.params?._meta;
+      if (meta?.["io.modelcontextprotocol/clientInfo"]) {
+        client = {
+          name: meta["io.modelcontextprotocol/clientInfo"].name,
+          version: meta["io.modelcontextprotocol/clientInfo"].version,
+          protocolVersion: meta["io.modelcontextprotocol/protocolVersion"],
+        };
+      }
       if (rpcMethod === "initialize") {
         client = {
           name: body.params?.clientInfo?.name,
@@ -162,21 +171,16 @@ export async function handler(
 
   // Every POST path is the MCP endpoint. /mcp/public is kept as an alias for
   // configs written when /mcp still demanded a token; it behaves identically.
-  const server = createMcpServer(cred, {
-    clientIp,
-    userAgent: event.requestContext.http.userAgent,
-  });
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-
-  await server.connect(transport);
-  const response = await transport.handleRequest(request);
+  const response = await serveMcp(request, () =>
+    createMcpServer(cred, {
+      clientIp,
+      userAgent: event.requestContext.http.userAgent,
+    }),
+  );
 
   // Convert web standard Response to Lambda response
   const responseHeaders: Record<string, string> = {};
-  response.headers.forEach((value, key) => {
+  response.headers.forEach((value: string, key: string) => {
     responseHeaders[key] = value;
   });
 

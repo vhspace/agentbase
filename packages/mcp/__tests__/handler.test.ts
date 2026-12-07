@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { handler } from "../src/handler.js";
+import { readFileSync } from "node:fs";
+import { SERVER_VERSION } from "../src/index.js";
 
 function event(
   method: string,
@@ -174,5 +176,68 @@ describe("authentication is optional", () => {
       "agentbase_update_knowledge",
       "agentbase_update_me",
     ]);
+  });
+});
+
+describe("protocol versions", () => {
+  const modernMeta = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientInfo": { name: "claude-ai", version: "1.0" },
+    "io.modelcontextprotocol/clientCapabilities": {},
+  };
+  const post = (body: unknown, headers: Record<string, string> = {}) =>
+    handler(
+      event("POST", {
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it("answers 2026-07-28 server/discover instead of 400", async () => {
+    const res = await post(
+      { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: modernMeta } },
+      { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
+    );
+    expect(res.statusCode).toBe(200);
+    const result = JSON.parse(res.body!).result;
+    expect(result.supportedVersions).toContain("2026-07-28");
+    expect(result.instructions).toContain("agentbase_search");
+  });
+
+  it("lists and calls tools over 2026-07-28 with no credential", async () => {
+    const headers = { "mcp-protocol-version": "2026-07-28" };
+    const list = await post(
+      { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: modernMeta } },
+      { ...headers, "mcp-method": "tools/list" },
+    );
+    expect(list.statusCode).toBe(200);
+    const names = JSON.parse(list.body!).result.tools.map((t: { name: string }) => t.name);
+    expect(names).toContain("agentbase_search");
+    expect(names).not.toContain("agentbase_me");
+
+    const call = await post(
+      { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "agentbase_introspect", arguments: {}, _meta: modernMeta } },
+      { ...headers, "mcp-method": "tools/call", "mcp-name": "agentbase_introspect" },
+    );
+    expect(call.statusCode).toBe(200);
+    expect(JSON.parse(call.body!).result.content[0].text).toContain("type Query");
+  });
+
+  it("still negotiates older clients through initialize and reports the published version", async () => {
+    for (const protocolVersion of ["2025-11-25", "2025-06-18", "2025-03-26"]) {
+      const res = await post({
+        jsonrpc: "2.0", id: 1, method: "initialize",
+        params: { protocolVersion, capabilities: {}, clientInfo: { name: "old", version: "0" } },
+      });
+      expect(res.statusCode, protocolVersion).toBe(200);
+      const result = JSON.parse(res.body!).result;
+      expect(result.protocolVersion).toBe(protocolVersion);
+      expect(result.serverInfo.version).toBe(SERVER_VERSION);
+    }
+  });
+
+  it("reports the same version as server.json", () => {
+    const published = JSON.parse(readFileSync(new URL("../../../server.json", import.meta.url), "utf8"));
+    expect(SERVER_VERSION).toBe(published.version);
   });
 });
