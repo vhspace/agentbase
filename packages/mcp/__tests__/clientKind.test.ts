@@ -17,6 +17,8 @@ describe("classifyClient", () => {
     ["curl/8.5.0", undefined, "library"],
     ["Bun/1.4.2", undefined, "library"],
     [undefined, undefined, "library"],
+    ["mcp4copilot-probe/0.1 (+https://mcp4copilot.dev/about/probe)", undefined, "crawler"],
+    ["claude-code/2.1.337 (sdk-cli)", undefined, "agent"],
     ["mcp-geo-measurement/1.0 (academic network measurement; read-only search calls)", undefined, "crawler"],
     ["naphtha/1.0", undefined, "other"],
     ["roi-agent/0.1", "roi", "other"],
