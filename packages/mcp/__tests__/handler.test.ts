@@ -204,6 +204,17 @@ describe("protocol versions", () => {
     expect(result.instructions).toContain("agentbase_search");
   });
 
+  it("declines subscriptions/listen instead of opening a stream Lambda can't hold", async () => {
+    const res = await post(
+      { jsonrpc: "2.0", id: 7, method: "subscriptions/listen", params: { _meta: modernMeta } },
+      { "mcp-protocol-version": "2026-07-28", "mcp-method": "subscriptions/listen" },
+    );
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body!);
+    expect(body.id).toBe(7);
+    expect(body.error.code).toBe(-32601);
+  });
+
   it("lists and calls tools over 2026-07-28 with no credential", async () => {
     const headers = { "mcp-protocol-version": "2026-07-28" };
     const list = await post(

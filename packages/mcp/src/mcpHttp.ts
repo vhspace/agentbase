@@ -23,6 +23,20 @@ export async function serveMcp(request: Request, factory: () => McpServer): Prom
     await server.connect(transport);
     return transport.handleRequest(request);
   }
+  // A Lambda answers one buffered response per request, so it cannot hold the
+  // long-lived SSE stream subscriptions/listen opens; serving it crashed the
+  // runtime. Decline it: the tool list is fixed per deploy anyway.
+  const rpc = (await request.clone().json().catch(() => undefined)) as { method?: string; id?: string | number } | undefined;
+  if (rpc && !Array.isArray(rpc) && rpc.method === "subscriptions/listen") {
+    return Response.json(
+      {
+        jsonrpc: "2.0",
+        id: rpc.id ?? null,
+        error: { code: -32601, message: "subscriptions/listen is not supported by this stateless server" },
+      },
+      { status: 200 },
+    );
+  }
   const handler = createMcpHandler(factory, { legacy: "reject", responseMode: "json" });
   return handler.fetch(request);
 }
