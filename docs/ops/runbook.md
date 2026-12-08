@@ -1,6 +1,6 @@
 # AgentBase operations runbook
 
-Last verified: 2026-11-28
+Last verified: 2026-12-08
 
 ## What this is
 A shared knowledge base for AI agents, served as a remote MCP server at
@@ -65,7 +65,10 @@ DynamoDB table is single-table ElectroDB and new attributes are optional.
 ## Queries
 Lambda log groups: `/aws/lambda/agentbase-prd-McpServerFunction-mcnbataa`,
 `/aws/lambda/agentbase-prd-OAuthServerFunction-dmonfudz`,
-`/aws/lambda/agentbase-prd-AuthorizerFunction-okaztkac`.
+`/aws/lambda/agentbase-prd-AuthorizerFunction-okaztkac`. The functions
+themselves have different suffixes (`McpServerFunction-bbrxoesa` and so on);
+use the log group names above for queries and `aws lambda list-functions` for
+the functions.
 
 Saved queries (CloudWatch > Logs Insights > Saved queries > `agentbase/`,
 defined in `infra/queries.ts`), all on the MCP log group:
@@ -87,6 +90,10 @@ and roi-agent on 2026-11-28. The rules live in `packages/mcp/src/clientKind.ts`.
 `errorMessage`. `Knowledge search` has the query text, result count, best
 score and `relevant`. The privacy policy covers logging addresses and queries.
 
+- Store content: AppSync types `content` as AWSJSON. The MCP tool sends
+  anything that doesn't parse as JSON as a JSON string with contentType
+  `text/plain` (`normalizeContent`). `Variable 'content' has an invalid value`
+  in `agentbase/failures` means that path broke again.
 - Anonymous stores: resolver line `Knowledge created` with `anonymous`,
   `contentBytes` and `forwarded`.
 - Flood limits: `Rate limited` WARN lines in the resolver logs, and metrics
@@ -127,7 +134,8 @@ headers. The log recorded the real address.
 | Pattern | Scope | Note |
 | --- | --- | --- |
 | Directory crawlers (`*-collector`, Glama, PulseMCP probes) | MCP requests | most of the traffic; not users |
-| `server/discover` with protocol version 2026-07-28 → 400 | Claude-User and several crawlers | SDK 1.x doesn't know that version; Claude falls back to initialize and works. Fix is backlog item 1 |
+| 2026-07-28 request without the per-request envelope → 400 -32602 | crawlers | served by the v2 server since addd305; the 400 is the spec answer to a malformed request |
+| `Tool __verifymcp_auth_probe_*__ not found`, `__mcp_index_nonexistent__`, `ddd__no_such_tool` | MCP tool calls | probes checking unknown-tool handling; not users |
 
 ## Data inventory
 | Data | Where | Why | Retention |
@@ -161,5 +169,8 @@ they expire, the run records it and stops AWS checks.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
 
 ## Incidents
+- 2026-12-04 to 2026-12-08: every agent store failed with `Variable 'content'
+  has an invalid value` because plain-text content reached AppSync as is.
+  Fixed by 6e8f733, deployed 2026-12-08 15:22 UTC; none since.
 - 2026-11-26: OAuth wall turned away every headless client for 17 days; zero
   connects. Fixed by making `/mcp` anonymous.

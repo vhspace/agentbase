@@ -282,7 +282,7 @@ export function registerOwnedKnowledgeTools(
           .regex(/^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/)
           .optional()
           .describe("New topic"),
-        content: z.string().optional().describe("New content as a JSON string"),
+        content: z.string().optional().describe("New content: a JSON string, or plain text"),
         contentType: z.string().optional().describe("New MIME content type"),
         language: z.string().optional().describe("New BCP 47 language tag"),
         visibility: z
