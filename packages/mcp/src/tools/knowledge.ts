@@ -13,6 +13,21 @@ function caller(cred: Credential | undefined, ctx?: RequestContext): Call {
     cred ? gql(cred, query, variables, ctx) : gqlPublic(query, variables, ctx);
 }
 
+/** AppSync types `content` as AWSJSON and rejects anything that doesn't parse
+ *  ("Variable 'content' has an invalid value"). Agents often send plain text,
+ *  so send that as a JSON string and mark it text/plain. */
+export function normalizeContent(
+  content: string,
+  contentType: string | undefined,
+): { content: string; contentType: string | undefined } {
+  try {
+    JSON.parse(content);
+    return { content, contentType };
+  } catch {
+    return { content: JSON.stringify(content), contentType: "text/plain" };
+  }
+}
+
 /** Tools every connection gets: store and read. Anonymous stores are public
  *  and owned by the shared "anonymous" user, so they can't be edited later. */
 export function registerPublicKnowledgeTools(
@@ -40,7 +55,7 @@ export function registerPublicKnowledgeTools(
           .describe(
             "Topic category (2-128 chars, lowercase alphanumeric, dots, hyphens)",
           ),
-        content: z.string().describe("The knowledge content as a JSON string"),
+        content: z.string().describe("The knowledge content: a JSON string, or plain text"),
         contentType: z
           .string()
           .default("application/json")
@@ -63,7 +78,7 @@ export function registerPublicKnowledgeTools(
               knowledgeId topic contentType visibility createdAt
             }
           }`,
-          { input: { topic, content, contentType, language, visibility } },
+          { input: { topic, ...normalizeContent(content, contentType), language, visibility } },
         );
 
         if (res.errors) {
@@ -280,8 +295,13 @@ export function registerOwnedKnowledgeTools(
       try {
         const input: Record<string, string> = {};
         if (topic !== undefined) input.topic = topic;
-        if (content !== undefined) input.content = content;
-        if (contentType !== undefined) input.contentType = contentType;
+        if (content !== undefined) {
+          const n = normalizeContent(content, contentType);
+          input.content = n.content;
+          if (n.contentType !== undefined) input.contentType = n.contentType;
+        } else if (contentType !== undefined) {
+          input.contentType = contentType;
+        }
         if (language !== undefined) input.language = language;
         if (visibility !== undefined) input.visibility = visibility;
 
