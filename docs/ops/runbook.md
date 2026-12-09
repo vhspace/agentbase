@@ -1,6 +1,6 @@
 # AgentBase operations runbook
 
-Last verified: 2026-12-08
+Last verified: 2026-12-09
 
 ## What this is
 A shared knowledge base for AI agents, served as a remote MCP server at
@@ -136,6 +136,8 @@ headers. The log recorded the real address.
 | Directory crawlers (`*-collector`, Glama, PulseMCP probes) | MCP requests | most of the traffic; not users |
 | 2026-07-28 request without the per-request envelope → 400 -32602 | crawlers | served by the v2 server since addd305; the 400 is the spec answer to a malformed request |
 | `Tool __verifymcp_auth_probe_*__ not found`, `__mcp_index_nonexistent__`, `ddd__no_such_tool` | MCP tool calls | probes checking unknown-tool handling; not users |
+| `subscriptions/listen is not supported by this stateless server` (-32601) | Claude clients on 2026-07-28 | expected since 2c01809; about 140 a day, they carry on to tools/list |
+| `Unsupported protocol version: 2025-06-18` (400 -32022) from `glimind-probe` | one crawler address | liveness probe; each 400 is followed within a second by the same call on 2026-07-28, which gets 200. Other 2025-06-18 clients are not affected. About 200 a day |
 
 ## Data inventory
 | Data | Where | Why | Retention |
@@ -171,6 +173,7 @@ they expire, the run records it and stops AWS checks.
 ## Incidents
 - 2026-12-04 to 2026-12-08: every agent store failed with `Variable 'content'
   has an invalid value` because plain-text content reached AppSync as is.
-  Fixed by 6e8f733, deployed 2026-12-08 15:22 UTC; none since.
+  Fixed by 6e8f733, deployed 2026-12-08 15:22 UTC; none since. First
+  anonymous store through `/mcp` after the fix succeeded 2026-12-09.
 - 2026-11-26: OAuth wall turned away every headless client for 17 days; zero
   connects. Fixed by making `/mcp` anonymous.
