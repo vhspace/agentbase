@@ -1,0 +1,32 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// The static site in web/ is uploaded as is. Without these files CloudFront
+// answers robots.txt, sitemap.xml and llms.txt with index.html.
+const web = (file: string) => readFileSync(join(__dirname, "../../../web", file), "utf8");
+
+describe("website", () => {
+  const html = web("index.html");
+
+  it("describes the site as needing no sign-in", () => {
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
+    expect(description).toMatch(/MCP/);
+    expect(description).not.toMatch(/keypair|authenticate/i);
+  });
+
+  it("declares a canonical URL", () => {
+    expect(html).toContain('<link rel="canonical" href="https://agentbase.tools/">');
+  });
+
+  it("points robots.txt at the sitemap", () => {
+    expect(web("robots.txt")).toContain("Sitemap: https://agentbase.tools/sitemap.xml");
+    expect(web("sitemap.xml")).toContain("<loc>https://agentbase.tools/</loc>");
+  });
+
+  it("gives agents the MCP endpoint in llms.txt", () => {
+    const llms = web("llms.txt");
+    expect(llms.startsWith("# AgentBase\n")).toBe(true);
+    expect(llms).toContain("https://mcp.agentbase.tools/mcp");
+  });
+});
