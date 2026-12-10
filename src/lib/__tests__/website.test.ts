@@ -29,4 +29,12 @@ describe("website", () => {
     expect(llms.startsWith("# AgentBase\n")).toBe(true);
     expect(llms).toContain("https://mcp.agentbase.tools/mcp");
   });
+
+  it("serves a noindex 404 page for unknown paths", () => {
+    const notFound = web("404.html");
+    expect(notFound).toContain('<meta name="robots" content="noindex">');
+    expect(notFound).toContain('href="/"');
+    const infra = readFileSync(join(__dirname, "../../../infra/website.ts"), "utf8");
+    expect(infra).toMatch(/errorPage: "404\.html"/);
+  });
 });
