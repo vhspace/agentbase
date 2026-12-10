@@ -16,7 +16,7 @@ export const mcpFn = new sst.aws.Function("McpServer", {
     ],
   },
   logging: {
-    retention: "forever",
+    retention: "3 months",
   },
   environment: {
     GRAPHQL_ENDPOINT: api.url,
