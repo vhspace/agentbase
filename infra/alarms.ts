@@ -2,8 +2,8 @@ import { api, authorizerFn } from "./api";
 import { mcpFn, mcpCdn } from "./mcp";
 import { oauthFn } from "./oauth";
 
-// Prod only. Every alarm here sat at zero for the week before it was added
-// (docs/ops/health-2026-11-25.md), so any firing is worth a look.
+// Prod only. Every error alarm here sat at zero for the week before it was
+// added (docs/ops/health-2026-11-25.md), so any firing is worth a look.
 // Resolver functions are left out on purpose: they throw AppError for user
 // mistakes (rate limits, validation), which Lambda counts as errors.
 const ALARM_EMAIL = "mspiegelmock@gmail.com";
@@ -51,6 +51,24 @@ new aws.cloudwatch.MetricAlarm("AppSync5xx", {
   period: 300,
   comparisonOperator: "GreaterThanOrEqualToThreshold",
   threshold: 1,
+});
+
+// The error alarms stay quiet when requests stop reaching the server at all
+// (DNS, certificate, CloudFront or function URL broken). Directory crawlers
+// keep the MCP server busy around the clock: over Nov 27 to Dec 11 the
+// quietest hour had 105 invocations, median 153. Under 10 in an hour means
+// the path is down. No datapoint at all is the same signal, so it breaches.
+new aws.cloudwatch.MetricAlarm("McpServerNoTraffic", {
+  ...common,
+  alarmDescription: "MCP server got fewer than 10 requests in an hour",
+  namespace: "AWS/Lambda",
+  metricName: "Invocations",
+  dimensions: { FunctionName: mcpFn.name },
+  statistic: "Sum",
+  period: 3600,
+  comparisonOperator: "LessThanThreshold",
+  threshold: 10,
+  treatMissingData: "breaching",
 });
 
 // CloudFront metrics live in us-east-1 with Region=Global. Rate over 15

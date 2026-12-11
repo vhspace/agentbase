@@ -59,7 +59,11 @@ DynamoDB table is single-table ElectroDB and new attributes are optional.
 | `https://mcp.agentbase.tools/.well-known/oauth-authorization-server` | 404 (OAuth discovery retired 2026-11-28) |
 | Registry `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.vhspace/agentbase` | latest = server.json version |
 
-- Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`
+- Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`.
+  Six: errors on the three Lambdas, AppSync 5xx, MCP CDN 5xx rate, and
+  `McpServerNoTraffic` (under 10 MCP invocations in an hour; crawlers alone
+  never went below 105 in Nov 27 to Dec 11). If it fires with the other
+  alarms quiet, check DNS, the certificate and CloudFront before the code.
 - Dashboard: SST `infra/dashboard.ts` (CloudWatch).
 
 ## Queries
