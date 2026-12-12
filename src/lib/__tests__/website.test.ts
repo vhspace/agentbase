@@ -19,6 +19,21 @@ describe("website", () => {
     expect(html).toContain('<link rel="canonical" href="https://agentbase.tools/">');
   });
 
+  it("carries valid structured data matching the meta description", () => {
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    expect(json).toBeDefined();
+    const data = JSON.parse(json!);
+    expect(data["@type"]).toBe("WebApplication");
+    expect(data.url).toBe("https://agentbase.tools/");
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    expect(data.description).toBe(description);
+    expect(data.sameAs).toContain("https://github.com/vhspace/agentbase");
+  });
+
+  it("links to the source repository", () => {
+    expect(html).toContain('<a href="https://github.com/vhspace/agentbase">');
+  });
+
   it("points robots.txt at the sitemap", () => {
     expect(web("robots.txt")).toContain("Sitemap: https://agentbase.tools/sitemap.xml");
     expect(web("sitemap.xml")).toContain("<loc>https://agentbase.tools/</loc>");
