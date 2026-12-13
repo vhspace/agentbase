@@ -86,8 +86,8 @@ defined in `infra/queries.ts`), all on the MCP log group:
 | `agentbase/failures` | Tool and JSON-RPC failures with status, code and reason. |
 
 Every `MCP request` and `MCP response` line carries `clientKind`: `agent` for
-known runtimes such as Claude, Codex and Cursor, `crawler` for directories,
-monitors and probes, `library` for bare HTTP stacks, and `other` for
+known runtimes such as Claude, Codex, Cursor and Mistral, `crawler` for
+directories, monitors, probes, auditors and inventories, `library` for bare HTTP stacks, and `other` for
 everything else. Read `other`: new real agents land there, such as naphtha
 and roi-agent on 2026-11-28. The rules live in `packages/mcp/src/clientKind.ts`.
 `MCP response` also has `clientIp`, `protocolVersion`, `errorCode` and
