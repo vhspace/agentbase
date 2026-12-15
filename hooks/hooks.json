@@ -10,6 +10,18 @@
           }
         ]
       }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/error-search.sh",
+            "timeout": 6
+          }
+        ]
+      }
     ]
   }
 }

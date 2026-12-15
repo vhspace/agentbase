@@ -19,6 +19,7 @@ describe("classifyClient", () => {
     [undefined, undefined, "library"],
     ["mcp4copilot-probe/0.1 (+https://mcp4copilot.dev/about/probe)", undefined, "crawler"],
     ["claude-code/2.1.337 (sdk-cli)", undefined, "agent"],
+    ["agentbase-claude-plugin/0.1.5 (auto-search)", undefined, "agent"],
     ["mcp-geo-measurement/1.0 (academic network measurement; read-only search calls)", undefined, "crawler"],
     ["MistralAI-MCPClient/1.0", "mistral-mcp-client", "agent"],
     ["mcp-passive-auditor/1.0", undefined, "crawler"],
