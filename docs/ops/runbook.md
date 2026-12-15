@@ -1,6 +1,6 @@
 # AgentBase operations runbook
 
-Last verified: 2026-12-12
+Last verified: 2026-12-14
 
 ## What this is
 A shared knowledge base for AI agents, served as a remote MCP server at
