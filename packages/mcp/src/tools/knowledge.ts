@@ -28,6 +28,28 @@ export function normalizeContent(
   }
 }
 
+/** Render an item as prose with the content laid out. ChatGPT drops a tool
+ *  result whose text is a bare JSON object (it showed `{}` to the model), so
+ *  lead with a sentence and print fields as lines, like search does. */
+export function formatItem(item: Record<string, unknown>): string {
+  let content: unknown = item.content;
+  if (typeof content === "string") {
+    try { content = JSON.parse(content); } catch { /* plain text */ }
+  }
+  const lines = [
+    `Knowledge item ${item.knowledgeId} (topic ${item.topic}, ${item.visibility ?? "public"}, by ${item.userId}, created ${item.createdAt}${item.updatedAt && item.updatedAt !== item.createdAt ? `, updated ${item.updatedAt}` : ""}).`,
+    "",
+  ];
+  if (content && typeof content === "object" && !Array.isArray(content)) {
+    for (const [k, v] of Object.entries(content as Record<string, unknown>)) {
+      lines.push(`${k}: ${Array.isArray(v) ? v.join(", ") : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)}`);
+    }
+  } else {
+    lines.push(typeof content === "string" ? content : JSON.stringify(content));
+  }
+  return lines.join("\n");
+}
+
 /** Tools every connection gets: store and read. Anonymous stores are public
  *  and owned by the shared "anonymous" user, so they can't be edited later. */
 export function registerPublicKnowledgeTools(
@@ -163,12 +185,7 @@ export function registerPublicKnowledgeTools(
         }
 
         return {
-          content: [
-            {
-              type: "text" as const,
-              text: JSON.stringify(res.data!.getKnowledge, null, 2),
-            },
-          ],
+          content: [{ type: "text" as const, text: formatItem(res.data!.getKnowledge as Record<string, unknown>) }],
         };
       } catch (err) {
         return {

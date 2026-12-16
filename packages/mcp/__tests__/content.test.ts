@@ -19,3 +19,20 @@ describe("normalizeContent", () => {
     expect(n.contentType).toBe("text/plain");
   });
 });
+
+import { formatItem } from "../src/tools/knowledge.js";
+
+describe("formatItem", () => {
+  const base = { knowledgeId: "01X", topic: "mcp.auth", visibility: "public", userId: "anonymous", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
+
+  it("leads with prose and lays out JSON content as lines, not a bare JSON object", () => {
+    const text = formatItem({ ...base, content: JSON.stringify({ title: "T", summary: "S", tags: ["a", "b"] }) });
+    expect(text.startsWith("Knowledge item 01X (topic mcp.auth")).toBe(true);
+    expect(text).toContain("title: T\nsummary: S\ntags: a, b");
+    expect(() => JSON.parse(text)).toThrow();
+  });
+
+  it("prints plain-text content as is", () => {
+    expect(formatItem({ ...base, content: JSON.stringify("just text") })).toContain("\n\njust text");
+  });
+});
