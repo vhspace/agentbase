@@ -71,6 +71,22 @@ new aws.cloudwatch.MetricAlarm("McpServerNoTraffic", {
   treatMissingData: "breaching",
 });
 
+// Lambda concurrency is capped by an account quota that every function here
+// shares, and a throttled request is refused before any code runs, so the
+// error alarms never see it. No dimensions: the metric then covers all
+// functions in the region. Zero for four weeks before a directory scorer's
+// burst got 4 requests refused on 2026-12-15.
+new aws.cloudwatch.MetricAlarm("LambdaThrottles", {
+  ...common,
+  alarmDescription: "Lambda refused requests at the account concurrency limit",
+  namespace: "AWS/Lambda",
+  metricName: "Throttles",
+  statistic: "Sum",
+  period: 300,
+  comparisonOperator: "GreaterThanOrEqualToThreshold",
+  threshold: 1,
+});
+
 // CloudFront metrics live in us-east-1 with Region=Global. Rate over 15
 // minutes so one bad request among a handful doesn't page.
 new aws.cloudwatch.MetricAlarm("McpCdn5xx", {
