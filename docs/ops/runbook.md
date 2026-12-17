@@ -60,10 +60,17 @@ DynamoDB table is single-table ElectroDB and new attributes are optional.
 | Registry `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.vhspace/agentbase` | latest = server.json version |
 
 - Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`.
-  Six: errors on the three Lambdas, AppSync 5xx, MCP CDN 5xx rate, and
-  `McpServerNoTraffic` (under 10 MCP invocations in an hour; crawlers alone
-  never went below 105 in Nov 27 to Dec 11). If it fires with the other
-  alarms quiet, check DNS, the certificate and CloudFront before the code.
+  Seven: errors on the three Lambdas, AppSync 5xx, MCP CDN 5xx rate,
+  `LambdaThrottles` and `McpServerNoTraffic` (under 10 MCP invocations in an
+  hour; crawlers alone never went below 105 in Nov 27 to Dec 11). If it fires
+  with the other alarms quiet, check DNS, the certificate and CloudFront
+  before the code.
+- Capacity: Lambda concurrency is capped by an account quota that every
+  function here shares
+  (`aws service-quotas get-service-quota --service-code lambda --quota-code L-B99A9384`).
+  Requests over it get a 429 from the function URL and never reach the
+  logs, so only `LambdaThrottles` shows them. First seen 2026-12-15, a
+  directory scorer's burst. See Open items for the quota increase.
 - Dashboard: SST `infra/dashboard.ts` (CloudWatch).
 
 ## Queries
@@ -175,6 +182,10 @@ they expire, the run records it and stops AWS checks.
   `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
   account to submit.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
+- Lambda concurrency quota: no increase has been requested. It is free and
+  adjustable:
+  `aws service-quotas request-service-quota-increase --service-code lambda --quota-code L-B99A9384 --desired-value 1000 --region us-east-1 --profile agentbase-prd`.
+  An account setting, so the owner's call.
 
 ## Incidents
 - 2026-12-04 to 2026-12-08: every agent store failed with `Variable 'content'
