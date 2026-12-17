@@ -1,6 +1,6 @@
 # AgentBase operations runbook
 
-Last verified: 2026-12-14
+Last verified: 2026-12-17
 
 ## What this is
 A shared knowledge base for AI agents, served as a remote MCP server at
@@ -20,13 +20,18 @@ login/identity provider (owner decision, 2026-11-26).
 - Interrupt channel: CloudWatch alarms email the owner through SNS topic
   `Alarms` (infra/alarms.ts). Agent runs have no other channel.
 - Exclude from traffic: requests whose user agent is `curl/*` from the
-  operator host, and the owner's Claude Code plugin sessions.
+  operator host, and the owner's Claude Code plugin sessions. Those are
+  `claude-code/*` and `agentbase-claude-plugin/* (auto-search)` from the
+  same address as the `curl/*` rows. `openai-mcp/*` tool calls in the hour
+  around an owner commit are the owner testing the ChatGPT connector
+  (2026-12-16).
 
 ## Authority
 | Action | App / stage | Approval source | Limits |
 | --- | --- | --- | --- |
 | Commit and push | main only, no branches or PRs | owner, 2026-11-08 | small commits, tests green |
-| Deploy to prod | `sst deploy --stage prd` | owner, continuous deploy authorized | after tests; smoke after |
+| Scheduled run: merge its own PRs, push verified commits to main | this repo | owner, 2026-12-14, through `approve.sh` (`~/.config/operate-app/agentbase--*.settings.json`) | after CI passes; no `--admin`, `--auto`, skipped checks or force-push; only PRs the run opened |
+| Deploy to prod | `sst deploy --stage prd` | owner, continuous deploy authorized; scheduled runs since 2026-12-14 | after tests and after reading `sst diff --stage prd`; smoke after |
 | Daily scheduled run | systemd user timer | owner, 2026-11-28 ("check daily with the operate app skill") | daily only, no health timer |
 | Alarm email | SNS → owner address | owner, 2026-11-28 | prod alarms only |
 | Registry publish | Actions workflow `publish-mcp.yml` on server.json change | owner, 2026-11-28 ("fix the registry listing") | bump version to publish |
@@ -43,8 +48,12 @@ deploy this config. `sst deploy` can print Complete after a failure, so check
 
 ## Path to prod
 1. On main: `pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build`
-2. Commit, `git push origin main` (CI workflow `CI` runs the same).
-3. `sst diff --stage prd`, then deploy.
+2. Commit, `git push origin main` (CI workflow `CI` runs the same). A
+   scheduled run opens a PR from a worktree instead, squash-merges it when
+   `CI` passes, then `git pull --ff-only` in the checkout.
+3. `sst diff --stage prd`, then deploy. The diff always lists every
+   function's code zip as updated and the site builder as created; read it
+   for anything else.
 4. Smoke (below), then watch Lambda errors for 15 minutes.
 
 Rollback: revert the commit on main and redeploy. No schema migrations; the
@@ -112,7 +121,13 @@ score and `relevant`. The privacy policy covers logging addresses and queries.
   `UserStoreRateLimited`, `DuplicateStoreRefused`, `SearchRateLimited` and
   `RegisterRateLimited`.
 - Cost: `aws ce get-cost-and-usage` filtered `Not RECORD_TYPE in [Credit, Refund]`.
-  About $0.60/month gross, mostly Route 53; credits cover it.
+  About $0.70/month gross, mostly Route 53 ($0.71 in November, $0.64 for
+  Dec 1 to 16); credits cover it. Each Cost Explorer call is billed $0.01,
+  so check weekly, not daily.
+- Latency: `agentbase_search` takes about 0.65 s at the median and 3.5 s at
+  p99; everything else answers in a few milliseconds. The Lambda's p99
+  roughly doubled on 2026-12-11 only because a crawler's search sweeps
+  became more than 1% of requests.
 
 ## Flood limits
 Numbers in `src/lib/anonymous.ts` (`LIMITS`), all per hour unless noted:
@@ -147,7 +162,7 @@ headers. The log recorded the real address.
 | Directory crawlers (`*-collector`, Glama, PulseMCP probes) | MCP requests | most of the traffic; not users |
 | 2026-07-28 request without the per-request envelope → 400 -32602 | crawlers | served by the v2 server since addd305; the 400 is the spec answer to a malformed request |
 | `Tool __verifymcp_auth_probe_*__ not found`, `__mcp_index_nonexistent__`, `ddd__no_such_tool` | MCP tool calls | probes checking unknown-tool handling; not users |
-| `subscriptions/listen is not supported by this stateless server` (-32601) | Claude clients on 2026-07-28 | expected since 2c01809; about 140 a day, they carry on to tools/list |
+| `subscriptions/listen is not supported by this stateless server` (-32601) | Claude clients on 2026-07-28 | declined since 2c01809 and they carry on to tools/list; 24 to 99 a day from Claude-User up to Dec 16. 61a2e8a (deployed 2026-12-17 09:45 UTC) stops advertising `listChanged`, so this should fall to about zero. A count that stays up means clients send it regardless |
 | `Unsupported protocol version: 2025-06-18` (400 -32022) from `glimind-probe` | one crawler address | liveness probe; each 400 is followed within a second by the same call on 2026-07-28, which gets 200. Other 2025-06-18 clients are not affected. About 200 a day |
 | `tools/call` with no arguments (`query: Invalid input: expected string, received undefined`), tool error 200 | `python-httpx/0.28.1` (library), BrickBlueBot, MCPYP | scanners checking that tools validate input; a few a day. The validation error is the right answer |
 | `agentbase_search` sweeps with a desktop Chrome user agent, `limit` 64, one-word topics (`memory`, `python`, `security`) | crawler, about 50 addresses | harvesting the public pool, two runs of about 64 calls on 2026-12-11; stays under the per-address search limit. Not agents |
@@ -155,7 +170,7 @@ headers. The log recorded the real address.
 ## Data inventory
 | Data | Where | Why | Retention |
 | --- | --- | --- | --- |
-| Knowledge items, users, OAuth clients/codes | DynamoDB table `agentbase-prd-AgentbaseTableTable-nwoacfhe` | product | forever; codes and rate-limit rows TTL |
+| Knowledge items, users, OAuth clients/codes | DynamoDB table `agentbase-prd-AgentbaseTableTable-nwoacfhe` | product | forever; codes and rate-limit rows TTL. Point-in-time recovery is on (35 days); no restore has been drilled |
 | Anonymous item source IP and user agent | same table | abuse cleanup | with the item |
 | Embeddings | S3 Vectors | search | with the item |
 | Request logs | CloudWatch | ops | MCP server: 90 days (owner, 2026-12-10); authorizer 30 days (SST default); OAuth server forever |
@@ -168,13 +183,17 @@ $10/month.
 ## Schedules
 | What | Where |
 | --- | --- |
-| Daily run | systemd user timer `operate-app-*-daily`, 09:30 America/Los_Angeles |
+| Daily run | systemd user timer `operate-app-agentbase--*-daily`, 01:30 America/Los_Angeles (09:30 until 2026-12-15) |
 | Health timer | none (alarms cover it) |
 | Registry publish | Actions `publish-mcp.yml` |
 
 Operator host: this workstation, checkout `/home/cyber/dev/agentbase`.
 Lingering is enabled. AWS credentials come from the `agentbase-prd` profile; if
-they expire, the run records it and stops AWS checks.
+they expire, the run records it and stops AWS checks. The wrapper pings the
+Better Stack heartbeat "AgentBase operate-app daily run" (daily, six hours'
+grace), which opens an incident when a run fails. A run that starts while the
+Claude subscription is at its usage limit exits within seconds and writes no
+update; that happened on 2026-12-15 and 2026-12-16.
 
 ## Open items for the owner
 - Claude directory: submitted 2026-11-28, in review at https://claude.ai/directory/manage/agentbase.
@@ -186,6 +205,8 @@ they expire, the run records it and stops AWS checks.
   adjustable:
   `aws service-quotas request-service-quota-increase --service-code lambda --quota-code L-B99A9384 --desired-value 1000 --region us-east-1 --profile agentbase-prd`.
   An account setting, so the owner's call.
+- PR #25 narrows the plugin's failed-command lookup to lines that read as
+  errors. It changes what the plugin sends, so it waits for the owner.
 
 ## Incidents
 - 2026-12-04 to 2026-12-08: every agent store failed with `Variable 'content'
