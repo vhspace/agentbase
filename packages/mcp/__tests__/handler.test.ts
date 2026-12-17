@@ -204,6 +204,29 @@ describe("protocol versions", () => {
     expect(result.instructions).toContain("agentbase_search");
   });
 
+  // Clients open subscriptions/listen for the listChanged bits a server
+  // advertises. This server can't hold that stream, so it must not advertise
+  // them, in either protocol era.
+  it("does not advertise list-change notifications it cannot deliver", async () => {
+    const discover = await post(
+      { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: modernMeta } },
+      { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
+    );
+    const initialize = await post({
+      jsonrpc: "2.0", id: 1, method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "old", version: "0" } },
+    });
+    for (const res of [discover, initialize]) {
+      expect(res.statusCode).toBe(200);
+      const { capabilities } = JSON.parse(res.body!).result;
+      expect(capabilities.tools).toBeDefined();
+      expect(capabilities.resources).toBeDefined();
+      expect(capabilities.tools.listChanged).not.toBe(true);
+      expect(capabilities.resources.listChanged).not.toBe(true);
+      expect(capabilities.resources.subscribe).not.toBe(true);
+    }
+  });
+
   it("declines subscriptions/listen instead of opening a stream Lambda can't hold", async () => {
     const res = await post(
       { jsonrpc: "2.0", id: 7, method: "subscriptions/listen", params: { _meta: modernMeta } },

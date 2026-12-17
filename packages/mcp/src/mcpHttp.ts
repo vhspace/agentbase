@@ -25,7 +25,8 @@ export async function serveMcp(request: Request, factory: () => McpServer): Prom
   }
   // A Lambda answers one buffered response per request, so it cannot hold the
   // long-lived SSE stream subscriptions/listen opens; serving it crashed the
-  // runtime. Decline it: the tool list is fixed per deploy anyway.
+  // runtime. Decline it: the tool list is fixed per deploy anyway, and
+  // createMcpServer advertises listChanged: false so clients shouldn't ask.
   const rpc = (await request.clone().json().catch(() => undefined)) as { method?: string; id?: string | number } | undefined;
   if (rpc && !Array.isArray(rpc) && rpc.method === "subscriptions/listen") {
     return Response.json(
