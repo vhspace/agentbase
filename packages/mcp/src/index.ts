@@ -142,7 +142,14 @@ Without an account your items are public and filed under the shared "anonymous" 
 export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpServer {
   const server = new McpServer(
     { name: "agentbase", version: SERVER_VERSION },
-    { instructions: INSTRUCTIONS },
+    {
+      instructions: INSTRUCTIONS,
+      // The SDK advertises listChanged: true for anything registered unless
+      // told otherwise, and clients then open subscriptions/listen to hear
+      // about changes. The lists are fixed per deploy and serveMcp declines
+      // that stream, so say so up front.
+      capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+    },
   );
 
   // Every connection, with or without a credential: search, store, get,
