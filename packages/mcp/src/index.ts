@@ -146,7 +146,8 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
       instructions: INSTRUCTIONS,
       // The SDK advertises listChanged: true for anything registered unless
       // told otherwise, and clients then open subscriptions/listen to hear
-      // about changes. The lists are fixed per deploy and serveMcp declines
+      // about changes. The lists never change under a connection (they
+      // depend only on the credential and the deploy) and serveMcp declines
       // that stream, so say so up front.
       capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
     },
