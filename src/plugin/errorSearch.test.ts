@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // @ts-expect-error plain ESM script shipped with the Claude Code plugin
-import { scrub, buildQuery, relevantHits, describe as describeHit, formatContext } from "../../scripts/error-search.mjs";
+import { scrub, buildQuery, commandsIn, relevantHits, describe as describeHit, formatContext } from "../../scripts/error-search.mjs";
 
 describe("error-search hook", () => {
   it("scrubs paths, emails, IPs, query strings and tokens before anything leaves the machine", () => {
@@ -20,10 +20,89 @@ describe("error-search hook", () => {
     expect(q).toBe("pnpm: ERR_PNPM_OUTDATED_LOCKFILE Cannot install with frozen-lockfile");
   });
 
+  it("names the command that ran, not the cd or wrapper in front of it", () => {
+    const lockfile = "Exit code 1\nERR_PNPM_OUTDATED_LOCKFILE  Cannot install with frozen-lockfile";
+    expect(buildQuery("cd /srv/app && pnpm install --frozen-lockfile", lockfile)).toBe(
+      "pnpm: ERR_PNPM_OUTDATED_LOCKFILE Cannot install with frozen-lockfile",
+    );
+    expect(
+      buildQuery(
+        "cd app && CI=1 timeout 60 pnpm test 2>&1 | tail -20",
+        "Exit code 1\nError: listen EADDRINUSE: address already in use :::3000",
+      ),
+    ).toBe("pnpm: Error: listen EADDRINUSE: address already in use :::3000");
+    expect(
+      buildQuery('python3 -c "import a; a.run()"', "Exit code 1\nModuleNotFoundError: No module named a"),
+    ).toBe("python3: ModuleNotFoundError: No module named a");
+    expect(commandsIn("cd x && /usr/bin/node build.mjs; export A=1").tools).toEqual(["node"]);
+    expect(commandsIn("FOO=1 sudo -u deploy timeout -s KILL 30s npx vitest run | tee out.log").tools).toEqual(["vitest"]);
+  });
+
+  it("does not guess a tool when several commands ran, or repeat one the error names", () => {
+    const refused = "Exit code 2\npsql: error: connection to server on socket failed: Connection refused";
+    expect(buildQuery("node migrate.mjs && psql -c 'select 1'", refused)).toBe(
+      "psql: error: connection to server on socket failed: Connection refused",
+    );
+    expect(buildQuery("psql -c 'select 1'", refused)).toBe(
+      "psql: error: connection to server on socket failed: Connection refused",
+    );
+    expect(buildQuery("npm test", "Exit code 1\nnpm ERR! code ELIFECYCLE")).toBe("npm ERR! code ELIFECYCLE");
+  });
+
   it("skips failures with nothing to search for", () => {
     expect(buildQuery("grep foo bar", "Exit code 1")).toBeNull();
     expect(buildQuery("test -f x", "Exit code 1\n")).toBeNull();
     expect(buildQuery("x", undefined)).toBeNull();
+    // Output with no error in it used to go out as its last two lines.
+    expect(
+      buildQuery("deploy.sh --dry-run", "Exit code 1\nUploading 14 files to the staging bucket\nDone in 3.2 seconds"),
+    ).toBeNull();
+  });
+
+  // The error string is everything the command printed, stdout included.
+  it("keeps file contents that merely mention an error on the machine", () => {
+    expect(
+      buildQuery(
+        "cd app && grep -rn error src; ls build",
+        "Exit code 2\nsrc/api.ts:28:  if (!res.ok) throw new Error(`request failed`);\nsrc/error-boundary.tsx:9:// rendered when a route fails\nsrc/log.ts:4:    error: err.message,",
+      ),
+    ).toBeNull();
+    expect(buildQuery("cat -n src/api.ts && false", "Exit code 1\n28\tif (!res.ok) throw new Error();")).toBeNull();
+    expect(
+      buildQuery("git log -3 && git push", "Exit code 1\nFix the page that failed to render for signed-out users"),
+    ).toBeNull();
+    expect(buildQuery('echo "expect this to fail:"; false', "Exit code 1\nexpect this to fail:")).toBeNull();
+    expect(buildQuery("ls src/errors | head", "Exit code 2\nmissing-fields.test.ts\ninvalid-token.ts")).toBeNull();
+  });
+
+  it("still sends real errors from a command that also printed content", () => {
+    expect(
+      buildQuery(
+        "cat config/app.yaml notes.txt",
+        "Exit code 1\nretries: 3 # on failure\ncat: notes.txt: No such file or directory",
+      ),
+    ).toBe("cat: notes.txt: No such file or directory");
+    expect(
+      buildQuery(
+        "grep -rn TODO src; tsc --noEmit",
+        "Exit code 2\nsrc/a.ts:3:// TODO handle the error case\nsrc/db.ts(5,34): error TS2307: Cannot find module 'pg' or its corresponding type declarations.",
+      ),
+    ).toBe("src/db.ts(5,34): error TS2307: Cannot find module 'pg' or its corresponding type declarations.");
+    expect(
+      buildQuery("ls -la && vite build", "Exit code 127\ntotal 8\nbash: line 1: vite: command not found"),
+    ).toBe("bash: line 1: vite: command not found");
+    expect(
+      buildQuery(
+        "head -5 data.csv; python3 load.py",
+        'Exit code 1\nid,status\n7,failed\nTraceback (most recent call last):\n  File "load.py", line 3\nKeyError: \'status\'',
+      ),
+    ).toBe("Traceback (most recent call last): KeyError: 'status'");
+    expect(buildQuery("echo start; cargo build", "Exit code 101\nstart\nerror[E0308]: mismatched types")).toBe(
+      "error[E0308]: mismatched types",
+    );
+    expect(buildQuery("cat x; npm install", "Exit code 1\nnpm error code ERESOLVE unable to resolve")).toBe(
+      "npm error code ERESOLVE unable to resolve",
+    );
   });
 
   it("keeps only hits at or above the relevance floor", () => {
