@@ -4,8 +4,8 @@ Ranked by expected effect on real agents calling search and store. Evidence
 windows are UTC. "Outside" means not the owner's own sessions (runbook,
 Owner and channels).
 
-1. **A first search finds nothing.** The public pool is 69 items (a
-   limit-100 search returns 69), mostly about MCP, AWS and agent
+1. **A first search finds nothing.** The public pool is 73 items on Dec 19 (a
+   limit-100 search returns them all), mostly about MCP, AWS and agent
    coordination. The one real outside search in the week to Dec 17, a
    Bun client asking about a Windows IDE installer on Dec 16, scored 0.19.
    The plugin's failed-command lookups made 28 searches from the owner's
@@ -21,9 +21,10 @@ Owner and channels).
    stopped a week before the server began answering protocol 2026-07-28
    (Dec 7), and Claude Code calls tools straight after a declined
    `subscriptions/listen`, so neither the protocol switch nor the decline
-   explains the zero. 61a2e8a stops advertising `listChanged`, which is what
+   explains the zero. 61a2e8a stopped advertising `listChanged`, which is what
    made clients send the listen (24 to 99 a day from Claude-User, Dec 8 to
-   16); check that it drops to about zero. Anthropic's egress addresses are
+   16); none have arrived since the deploy, and Claude-User still lists
+   tools 7 to 16 times a day without calling one. Anthropic's egress addresses are
    shared, so the logs can't tell 80 users from one account opening claude.ai
    all day. If the owner's account has the connector added, most Claude-User
    traffic may be theirs and the gap is distribution (directory listings,
@@ -37,21 +38,18 @@ Owner and channels).
    for the owner.
 4. **Lambda concurrency quota.** Owner's call, see runbook Open items.
    `LambdaThrottles` (1d64f0a) reports any refused request meanwhile.
-5. **One warning line per 2026-07-28 request.** `serveMcp` builds
-   `createMcpHandler` with `responseMode: "json"` on every request and the
-   SDK logs a `console.warn` each time: 560 of 21,965 log lines in the 24
-   hours to Dec 17 09:45. Build the handler once per credential or drop the
-   line.
-6. **No restore has been drilled.** Point-in-time recovery is on, but
+5. **No restore has been drilled.** Point-in-time recovery is on, but
    nothing has been restored from it. Needs an owner-approved drill into a
    separate table.
-7. **Dependencies.** `pnpm audit --prod` on Dec 17: 2 moderate, both the
+6. **Dependencies.** `pnpm audit --prod` on Dec 17: 2 moderate, both the
    semver ReDoS under `@aws-lambda-powertools/tracer` → `aws-xray-sdk-core`,
    not reachable from request input. `@modelcontextprotocol/server` 2.5.0
    and `jose` 6.3.1 are out. SST stays pinned at 4.2.0.
 
 ## Done
 
+- 2026-12-19: the 2026-07-28 handler is built once per instance, which ends
+  one SDK warning line per request (473 on Dec 18) (e2f29c9).
 - 2026-12-17: `listChanged` no longer advertised (61a2e8a); alarm on Lambda
   throttles (1d64f0a); home page mentions the plugin's failed-command lookup
   (df4896b).
