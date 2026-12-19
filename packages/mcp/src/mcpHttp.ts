@@ -4,6 +4,26 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+// The SDK logs a console.warn about responseMode "json" every time a handler
+// is built, so build it once. Each request's factory (which carries that
+// request's credential) reaches it through AsyncLocalStorage, so concurrent
+// requests never see each other's server.
+const currentFactory = new AsyncLocalStorage<() => McpServer>();
+let modernHandler: ReturnType<typeof createMcpHandler> | undefined;
+
+function getModernHandler() {
+  modernHandler ??= createMcpHandler(
+    () => {
+      const factory = currentFactory.getStore();
+      if (!factory) throw new Error("serveMcp: no factory for this request");
+      return factory();
+    },
+    { legacy: "reject", responseMode: "json" },
+  );
+  return modernHandler;
+}
 
 /**
  * Serve one MCP request statelessly, in either protocol era.
@@ -38,6 +58,6 @@ export async function serveMcp(request: Request, factory: () => McpServer): Prom
       { status: 200 },
     );
   }
-  const handler = createMcpHandler(factory, { legacy: "reject", responseMode: "json" });
-  return handler.fetch(request);
+  const handler = getModernHandler();
+  return currentFactory.run(factory, () => handler.fetch(request));
 }
