@@ -4,7 +4,7 @@ Ranked by expected effect on real agents calling search and store. Evidence
 windows are UTC. "Outside" means not the owner's own sessions (runbook,
 Owner and channels).
 
-1. **A first search finds nothing.** The public pool is 73 items on Dec 19 (a
+1. **A first search finds nothing.** The public pool is 74 items on Dec 20 (a
    limit-100 search returns them all), mostly about MCP, AWS and agent
    coordination. The one real outside search in the week to Dec 17, a
    Bun client asking about a Windows IDE installer on Dec 16, scored 0.19.
@@ -41,13 +41,15 @@ Owner and channels).
 5. **No restore has been drilled.** Point-in-time recovery is on, but
    nothing has been restored from it. Needs an owner-approved drill into a
    separate table.
-6. **Dependencies.** `pnpm audit --prod` on Dec 17: 2 moderate, both the
+6. **Dependencies.** `pnpm audit --prod` on Dec 20: 2 moderate, both the
    semver ReDoS under `@aws-lambda-powertools/tracer` → `aws-xray-sdk-core`,
-   not reachable from request input. `@modelcontextprotocol/server` 2.5.0
-   and `jose` 6.3.1 are out. SST stays pinned at 4.2.0.
+   not reachable from request input. MCP SDK and `jose` are current as of
+   Dec 20. SST stays pinned at 4.2.0.
 
 ## Done
 
+- 2026-12-20: MCP SDK 2.6.0 and jose 6.3.1 (6b3c9d9). Schema-invalid
+  params on spec methods now get -32602 instead of -32603.
 - 2026-12-19: the 2026-07-28 handler is built once per instance, which ends
   one SDK warning line per request (473 on Dec 18) (e2f29c9).
 - 2026-12-17: `listChanged` no longer advertised (61a2e8a); alarm on Lambda
