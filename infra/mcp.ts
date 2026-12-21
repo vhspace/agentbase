@@ -29,6 +29,8 @@ export const mcpFn = new sst.aws.Function("McpServer", {
 // mcp.agentbase.tools → Lambda Function URL
 const ACM_CERT_ARN = "arn:aws:acm:us-east-1:070638634478:certificate/77e38f2d-8d3b-42e2-a4bc-91b1efd34aeb";
 const MCP_DOMAIN = "mcp.agentbase.tools";
+// Discovery documents under /.well-known/ that the MCP Lambda serves (serverCard.ts).
+const MCP_WELL_KNOWN_PATHS = ["/.well-known/ai-catalog.json", "/.well-known/mcp/*"];
 
 const mcpOriginHostname = mcpFn.url.apply((url: string) => new URL(url).hostname);
 const oauthOriginHostname = oauthFn.url.apply((url: string) => new URL(url).hostname);
@@ -52,18 +54,34 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
     lambdaFunctionAssociations: [edgeHeaderAssociation],
     functionAssociations: [viewerIpAssociation],
   },
+  // The Server Card and AI Catalog come from the MCP Lambda. These have to
+  // come before OAuth's /.well-known/* because CloudFront takes the first match.
   // OAuth discovery and endpoints live on the same domain but a separate Lambda.
-  orderedCacheBehaviors: OAUTH_PATHS.map((pathPattern) => ({
-    pathPattern,
-    allowedMethods: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"],
-    cachedMethods: ["GET", "HEAD"],
-    targetOriginId: "oauth-lambda",
-    viewerProtocolPolicy: "redirect-to-https",
-    cachePolicyId: cachingDisabledPolicyId,
-    originRequestPolicyId: allViewerExceptHostPolicyId,
-    compress: true,
-    lambdaFunctionAssociations: [edgeHeaderAssociation],
-  })),
+  orderedCacheBehaviors: [
+    ...MCP_WELL_KNOWN_PATHS.map((pathPattern) => ({
+      pathPattern,
+      allowedMethods: ["GET", "HEAD", "OPTIONS"],
+      cachedMethods: ["GET", "HEAD"],
+      targetOriginId: "mcp-lambda",
+      viewerProtocolPolicy: "redirect-to-https",
+      cachePolicyId: cachingDisabledPolicyId,
+      originRequestPolicyId: allViewerExceptHostPolicyId,
+      compress: true,
+      lambdaFunctionAssociations: [edgeHeaderAssociation],
+      functionAssociations: [viewerIpAssociation],
+    })),
+    ...OAUTH_PATHS.map((pathPattern) => ({
+      pathPattern,
+      allowedMethods: ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"],
+      cachedMethods: ["GET", "HEAD"],
+      targetOriginId: "oauth-lambda",
+      viewerProtocolPolicy: "redirect-to-https",
+      cachePolicyId: cachingDisabledPolicyId,
+      originRequestPolicyId: allViewerExceptHostPolicyId,
+      compress: true,
+      lambdaFunctionAssociations: [edgeHeaderAssociation],
+    })),
+  ],
   origins: [
     {
       domainName: mcpOriginHostname,

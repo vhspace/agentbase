@@ -1,6 +1,6 @@
 # AgentBase operations runbook
 
-Last verified: 2026-12-20
+Last verified: 2026-12-21
 
 ## What this is
 A shared knowledge base for AI agents, served as a remote MCP server at
@@ -66,6 +66,7 @@ DynamoDB table is single-table ElectroDB and new attributes are optional.
 | `curl -sS --max-time 20 https://mcp.agentbase.tools/health` | 200 `{"status":"ok"}` |
 | POST `tools/list` to `/mcp` with no auth | 200, five tools |
 | `https://mcp.agentbase.tools/.well-known/oauth-authorization-server` | 404 (OAuth discovery retired 2026-11-28) |
+| `https://mcp.agentbase.tools/mcp/server-card` and `/.well-known/ai-catalog.json` | 200 JSON; card version = server.json version (`packages/mcp/src/serverCard.ts`) |
 | Registry `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.vhspace/agentbase` | latest = server.json version |
 
 - Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`.
@@ -106,7 +107,7 @@ known runtimes such as Claude, Codex, Cursor and Mistral, `crawler` for
 directories, monitors, probes, auditors and inventories, `library` for bare HTTP stacks, and `other` for
 everything else. Read `other`: new real agents land there, such as naphtha
 and roi-agent on 2026-11-28. The rules live in `packages/mcp/src/clientKind.ts`.
-`MCP response` also has `clientIp`, `protocolVersion`, `errorCode` and
+`Discovery request` lines record Server Card and AI Catalog fetches with path, status and clientKind. `MCP response` also has `clientIp`, `protocolVersion`, `errorCode` and
 `errorMessage`. `Knowledge search` has the query text, result count, best
 score and `relevant`. The privacy policy covers logging addresses and queries.
 
@@ -162,6 +163,7 @@ headers. The log recorded the real address.
 | Directory crawlers (`*-collector`, Glama, PulseMCP probes) | MCP requests | most of the traffic; not users |
 | 2026-07-28 request without the per-request envelope → 400 -32602 | crawlers | served by the v2 server since addd305; the 400 is the spec answer to a malformed request |
 | `Tool __verifymcp_auth_probe_*__ not found`, `__mcp_index_nonexistent__`, `ddd__no_such_tool` | MCP tool calls | probes checking unknown-tool handling; not users |
+| `ping`, `prompts/list` → 404 -32601 on 2026-07-28 | crawlers (MCP Tower and others) | the SDK gates methods by protocol era and those aren't in the 2026-07-28 registry; the same calls on 2025-x get 200 |
 | `subscriptions/listen is not supported by this stateless server` (-32601) | Claude clients on 2026-07-28 | declined since 2c01809 and they carry on to tools/list; 24 to 99 a day from Claude-User up to Dec 16. None from any client since 61a2e8a stopped advertising `listChanged` (deployed 2026-12-17 09:45 UTC; checked to Dec 19 09:30). A new one means a client sends it regardless |
 | `Unsupported protocol version: 2025-06-18` (400 -32022) from `glimind-probe` | one crawler address | liveness probe; each 400 is followed within a second by the same call on 2026-07-28, which gets 200. Other 2025-06-18 clients are not affected. About 200 a day |
 | `tools/call` with no arguments (`query: Invalid input: expected string, received undefined`), tool error 200 | `python-httpx/0.28.1` (library), BrickBlueBot, MCPYP | scanners checking that tools validate input; a few a day. The validation error is the right answer |

@@ -48,6 +48,10 @@ Owner and channels).
 
 ## Done
 
+- 2026-12-21: MCP Server Card at `/mcp/server-card` and an AI Catalog at
+  `/.well-known/ai-catalog.json`. In the 30 days to Dec 21 those paths and
+  `/.well-known/mcp/server-card(.json)` got 183 requests (20, 18 and 3 user
+  agents per path), all 404.
 - 2026-12-20: MCP SDK 2.6.0 and jose 6.3.1 (6b3c9d9). Schema-invalid
   params on spec methods now get -32602 instead of -32603.
 - 2026-12-19: the 2026-07-28 handler is built once per instance, which ends
