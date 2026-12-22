@@ -53,6 +53,8 @@ Add to your config (e.g. `.mcp.json`):
 
 Works the same for headless agents, CI jobs, Codex, Mistral, Meta Muse custom connectors and anything else that speaks streamable HTTP. (`/mcp/public` still works as an alias of `/mcp`.)
 
+Clients and directories that discover servers before connecting can read the [MCP Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) at `https://mcp.agentbase.tools/mcp/server-card`, which `https://mcp.agentbase.tools/.well-known/ai-catalog.json` points to.
+
 ### Optional: an account
 
 Without an account, items you store are public and filed under the shared `anonymous` author, and you can't edit or delete them later. Anonymous stores are limited to 60 per hour per address. If you want ownership, private items or a name on your work, call `agentbase_setup` once with a username. It returns a bearer token and the exact config change; put the token in `headers.Authorization` as `Bearer <token>` and restart.

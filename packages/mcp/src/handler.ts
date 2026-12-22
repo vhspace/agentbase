@@ -8,6 +8,7 @@ import { parseAuthorization } from "./auth.js";
 import { log } from "./log.js";
 import { classifyClient } from "./clientKind.js";
 import { clientIpFrom } from "./clientIp.js";
+import { serveDiscovery } from "./serverCard.js";
 
 
 export async function handler(
@@ -24,6 +25,21 @@ export async function handler(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status: "ok", service: "agentbase-mcp" }),
     };
+  }
+
+  // Server Card and AI Catalog. CloudFront sends /.well-known/ai-catalog.json
+  // and /.well-known/mcp/* here; every other /.well-known/ path goes to the
+  // OAuth Lambda.
+  const discovery = serveDiscovery(method, path, event.headers ?? {});
+  if (discovery) {
+    log("INFO", "Discovery request", {
+      method,
+      path,
+      statusCode: discovery.statusCode,
+      userAgent: event.requestContext.http.userAgent,
+      clientKind: classifyClient(event.requestContext.http.userAgent),
+    });
+    return discovery;
   }
 
   // OAuth discovery is served by the authorization server Lambda, which

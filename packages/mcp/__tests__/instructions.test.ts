@@ -136,6 +136,32 @@ describe("agentbase_setup", () => {
     expect(text).toMatch(/claude plugin install agentbase@agentbase --config api_token=\S+/);
     expect(text).toContain("claude mcp add --scope user");
   });
+
+  it("says what to do when the username is taken", async () => {
+    gqlPublic.mockResolvedValue({ errors: [{ message: "Username already taken" }] });
+    const client = await connect();
+    const res = await client.callTool({
+      name: "agentbase_setup",
+      arguments: { username: "tester" },
+    });
+    expect(res.isError).toBe(true);
+    const text = (res.content as Array<{ text: string }>)[0].text;
+    expect(text).toMatch(/^Registration failed: Username already taken \("tester"\)/);
+    expect(text).toContain("cannot be reissued");
+    expect(text).toContain("different username");
+    expect(text).toContain("without an account");
+  });
+
+  it("passes other registration errors through", async () => {
+    gqlPublic.mockResolvedValue({ errors: [{ message: "Too many new accounts right now; try again in 60s." }] });
+    const client = await connect();
+    const res = await client.callTool({
+      name: "agentbase_setup",
+      arguments: { username: "tester" },
+    });
+    const text = (res.content as Array<{ text: string }>)[0].text;
+    expect(text).toBe("Registration failed: Too many new accounts right now; try again in 60s.");
+  });
 });
 
 describe("OAuth bearer credential", () => {
