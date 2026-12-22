@@ -4,9 +4,10 @@
 // front of the model. Agents rarely remember to search on their own; this makes
 // the lookup automatic and costs nothing when there is no match.
 //
-// The error text leaves the machine, so it is scrubbed first (home paths,
-// emails, IPs, URLs' query strings, long tokens). Set AGENTBASE_AUTO_SEARCH=0
-// to turn it off. Any failure here is silent: a hook must never break a session.
+// The error text leaves the machine, so only output lines that read as errors
+// are used, and they are scrubbed first (home paths, emails, IPs, URLs' query
+// strings, long tokens). Set AGENTBASE_AUTO_SEARCH=0 to turn it off. Any
+// failure here is silent: a hook must never break a session.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
@@ -14,14 +15,74 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ENDPOINT = process.env.AGENTBASE_MCP_URL || "https://mcp.agentbase.tools/mcp";
-const USER_AGENT = "agentbase-claude-plugin/0.1.5 (auto-search)";
+const USER_AGENT = "agentbase-claude-plugin/0.1.6 (auto-search)";
 // Same floor the search tool calls relevant. 0.4 let unrelated fixes for the
 // same tool through (a pnpm symlink note for an outdated-lockfile error).
 const RELEVANT = 0.5;
 const MAX_PER_SESSION = 8;
 const TIMEOUT_MS = 4000;
 
-const SIGNAL = /error|exception|fail|denied|not found|cannot|can't|unable|invalid|fatal|panic|refused|timed? ?out|missing|unknown|unsupported|traceback|ERR!/i;
+const SIGNAL = /error|exception|fail|denied|not found|no such|cannot|can't|unable|invalid|fatal|panic|refused|timed? ?out|missing|unknown|unsupported|traceback|ERR!/i;
+
+// A line shaped like a diagnostic: an error word right after any "tool:" or
+// "file:line:" prefixes. At most one space after a prefix, because grep -n
+// output keeps the source line's indentation there and compilers don't.
+const DIAGNOSTIC =
+  /^(?:[^\s:]+: ?)*(?:npm )?\[?(?:[\w.$]*(?:error|exception)(?=[:\s[\](!]|$)|(?:fatal|panic|traceback)(?=[:\s(]|$)|ERR[_!])/i;
+
+// Commands that set up the shell and never produce the error worth naming.
+const SETUP = new Set(["cd", "pushd", "popd", "export", "unset", "set", "source", ".", "true", ":"]);
+// Commands that run another command; the next word is the real one.
+const WRAPPERS = new Set(["sudo", "env", "time", "nohup", "nice", "command", "exec", "timeout", "npx", "pnpx", "bunx", "uvx"]);
+const WRAPPER_VALUE_FLAGS = new Set(["-u", "-g", "-n", "-s", "-k", "-C"]);
+// Commands whose output is file or remote content, not their own messages.
+const READERS = new Set([
+  "grep", "egrep", "fgrep", "rg", "ugrep", "ag", "ack", "cat", "bat", "head", "tail", "sed", "awk", "less",
+  "more", "nl", "tac", "strings", "find", "fd", "ls", "eza", "tree", "diff", "jq", "yq", "cut", "sort",
+  "uniq", "wc", "xxd", "echo", "printf", "gh",
+]);
+const GIT_READERS = new Set(["show", "diff", "log", "grep", "blame", "cat-file", "ls-files", "stash", "reflog"]);
+const SHELLS = new Set(["bash", "sh", "zsh", "dash", "fish", "env", "(eval)"]);
+
+/** The commands a Bash call runs: the first stage of each pipeline, without
+ *  cd and friends. `reads` is true when any of them prints content. */
+export function commandsIn(command) {
+  const text = String(command || "")
+    .split(/<<-?\s*['"]?\w/)[0] // a heredoc body is input, not commands
+    .replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, '""');
+  const tools = [];
+  const words = new Set();
+  let reads = false;
+  for (const statement of text.split(/&&|\|\||;|\n/)) {
+    const stages = statement.split("|").map((stage) => {
+      const w = stage.trim().split(/\s+/).filter((x) => x && !/^\w+=/.test(x));
+      let i = 0;
+      while (i < w.length - 1 && WRAPPERS.has(w[i])) {
+        i += 1;
+        // the wrapper's own flags (some take a value) and timeout's duration
+        while (i < w.length - 1 && /^(-|\d)/.test(w[i])) i += WRAPPER_VALUE_FLAGS.has(w[i]) ? 2 : 1;
+      }
+      return { name: (w[i] || "").split("/").pop(), sub: w[i + 1] || "" };
+    });
+    for (const s of stages) if (s.name) words.add(s.name);
+    const first = stages[0];
+    if (!first.name || SETUP.has(first.name) || !/^[A-Za-z][\w.+-]*$/.test(first.name)) continue;
+    if (READERS.has(first.name) || (first.name === "git" && GIT_READERS.has(first.sub))) reads = true;
+    if (!tools.includes(first.name)) tools.push(first.name);
+  }
+  return { tools, words, reads };
+}
+
+/** Whether a line of a failed command's output is worth searching for. When
+ *  the command printed file or remote content, a line has to look like a
+ *  diagnostic or be the complaint of a tool that ran ("cat: x: No such file"),
+ *  so that source lines which merely mention an error stay on the machine. */
+function isErrorLine(line, { words, reads }) {
+  if (!reads) return SIGNAL.test(line);
+  if (DIAGNOSTIC.test(line)) return true;
+  const prefix = line.match(/^(\(eval\)|[A-Za-z][\w+.-]*):/)?.[1];
+  return !!prefix && (SHELLS.has(prefix) || words.has(prefix)) && SIGNAL.test(line);
+}
 
 /** Remove anything that identifies the user or machine, or looks like a secret. */
 export function scrub(text, home = homedir()) {
@@ -29,6 +90,8 @@ export function scrub(text, home = homedir()) {
   if (home && home.length > 1) s = s.split(home).join("~");
   return s
     .replace(/\/(?:home|Users)\/[^/\s]+/g, "~")
+    .replace(/\bPermission to \S+ denied to [^\s.]+/g, "Permission to <repo> denied to <user>")
+    .replace(/\b(for (?:user|role)|account) (["']?)[\w.@-]+\2(?= \(|["':,.\s]*$|:)/gim, "$1 <user>")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>")
     .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1")
@@ -38,19 +101,25 @@ export function scrub(text, home = homedir()) {
 }
 
 /** Turn a failed command into a short natural-language query, or null when
- *  there is nothing worth searching (bare exit codes, grep finding nothing). */
+ *  there is nothing worth searching (bare exit codes, grep finding nothing,
+ *  output with no error in it). `error` is everything the command printed,
+ *  stdout included, so only lines that read as errors are used. */
 export function buildQuery(command, error) {
   if (!error) return null;
-  const lines = String(error)
+  const ran = commandsIn(command);
+  const picked = String(error)
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => l && !/^Exit code \d+$/i.test(l));
-  const hits = lines.filter((l) => SIGNAL.test(l));
-  const picked = (hits.length ? hits : lines.slice(-2)).slice(0, 2).join(" ");
+    .filter((l) => l && !/^Exit code \d+$/i.test(l) && isErrorLine(l, ran))
+    .slice(0, 2)
+    .join(" ");
   if (picked.replace(/[^A-Za-z]/g, "").length < 12) return null;
-  const tool = String(command || "").trim().split(/\s+/).find((w) => !/=/.test(w)) || "";
-  const base = tool.split("/").pop();
-  const query = scrub(`${base ? base + ": " : ""}${picked}`).replace(/\s+/g, " ").trim();
+  // Name the tool only when one command could have failed and the error
+  // doesn't already start with it.
+  const tool = ran.tools.length === 1 ? ran.tools[0] : "";
+  const named = [`${tool}:`, `${tool} `].some((start) => picked.toLowerCase().startsWith(start.toLowerCase()));
+  const prefix = tool && !named ? `${tool}: ` : "";
+  const query = scrub(`${prefix}${picked}`).replace(/\s+/g, " ").trim();
   return query.slice(0, 300);
 }
 
