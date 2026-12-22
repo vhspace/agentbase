@@ -150,7 +150,8 @@ on both the `mcp-lambda` and `oauth-lambda` behaviors copies the header back,
 so clients that only read the 401 header find the authorization server. The
 TypeScript SDK and Claude Code also probe
 `/.well-known/oauth-protected-resource/mcp` and
-`/.well-known/oauth-protected-resource`, both served.
+`/.well-known/oauth-protected-resource`, both served. (Detached 2026-12-22:
+nothing sends a 401 any more. A return to 401s would need it back.)
 
 1. **Authorization server, dark.** Add the endpoints, entities and the
    authorizer `iss` branch while `/mcp` still accepts anonymous. Done; the

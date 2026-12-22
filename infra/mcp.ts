@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { oauthFn, OAUTH_PATHS } from "./oauth";
-import { edgeHeaderAssociation, viewerIpAssociation } from "./edge";
+import { viewerIpAssociation } from "./edge";
 import { internalForwardKey } from "./secrets";
 
 export const mcpFn = new sst.aws.Function("McpServer", {
@@ -51,7 +51,6 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
     cachePolicyId: cachingDisabledPolicyId,
     originRequestPolicyId: allViewerExceptHostPolicyId,
     compress: true,
-    lambdaFunctionAssociations: [edgeHeaderAssociation],
     functionAssociations: [viewerIpAssociation],
   },
   // The Server Card and AI Catalog come from the MCP Lambda. These have to
@@ -67,7 +66,6 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
       cachePolicyId: cachingDisabledPolicyId,
       originRequestPolicyId: allViewerExceptHostPolicyId,
       compress: true,
-      lambdaFunctionAssociations: [edgeHeaderAssociation],
       functionAssociations: [viewerIpAssociation],
     })),
     ...OAUTH_PATHS.map((pathPattern) => ({
@@ -79,7 +77,6 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
       cachePolicyId: cachingDisabledPolicyId,
       originRequestPolicyId: allViewerExceptHostPolicyId,
       compress: true,
-      lambdaFunctionAssociations: [edgeHeaderAssociation],
     })),
   ],
   origins: [
