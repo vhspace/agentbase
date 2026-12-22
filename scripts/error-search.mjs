@@ -90,6 +90,8 @@ export function scrub(text, home = homedir()) {
   if (home && home.length > 1) s = s.split(home).join("~");
   return s
     .replace(/\/(?:home|Users)\/[^/\s]+/g, "~")
+    .replace(/\bPermission to \S+ denied to [^\s.]+/g, "Permission to <repo> denied to <user>")
+    .replace(/\b(for (?:user|role)|account) (["']?)[\w.@-]+\2(?= \(|["':,.\s]*$|:)/gim, "$1 <user>")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>")
     .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1")

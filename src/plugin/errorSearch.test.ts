@@ -20,6 +20,27 @@ describe("error-search hook", () => {
     expect(q).toBe("pnpm: ERR_PNPM_OUTDATED_LOCKFILE Cannot install with frozen-lockfile");
   });
 
+  it("leaves out account and repo names that sign-in and push errors print", () => {
+    expect(
+      buildQuery(
+        "git push",
+        "Exit code 1\nremote: Permission to acme/private-app.git denied to someuser.\nfatal: unable to access: The requested URL returned error: 403",
+      ),
+    ).toBe(
+      "git: remote: Permission to <repo> denied to <user>. fatal: unable to access: The requested URL returned error: 403",
+    );
+    expect(buildQuery("psql -c 'select 1'", 'Exit code 2\nFATAL: password authentication failed for user "someuser"')).toBe(
+      "psql: FATAL: password authentication failed for user <user>",
+    );
+    expect(scrub("Error: no account configured for this region")).toBe("Error: no account configured for this region");
+    expect(
+      buildQuery(
+        "gh api user; gh pr view 9 --json author",
+        'Exit code 1\n{"login":"someuser","name":"Some Person","error":null}\nsomeuser failed review',
+      ),
+    ).toBeNull();
+  });
+
   it("names the command that ran, not the cd or wrapper in front of it", () => {
     const lockfile = "Exit code 1\nERR_PNPM_OUTDATED_LOCKFILE  Cannot install with frozen-lockfile";
     expect(buildQuery("cd /srv/app && pnpm install --frozen-lockfile", lockfile)).toBe(
