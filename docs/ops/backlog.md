@@ -37,7 +37,10 @@ Owner and channels).
    and names the right tool. It changes what the plugin sends, so it waits
    for the owner.
 4. **Lambda concurrency quota.** Owner's call, see runbook Open items.
-   `LambdaThrottles` (1d64f0a) reports any refused request meanwhile.
+   `LambdaThrottles` (1d64f0a) reports any refused request meanwhile. The
+   Dec 18 and Dec 20 alarms were the unused Lambda@Edge function, now
+   detached; the 4 refusals on Dec 15 were the MCP server itself, so the
+   increase is still worth having.
 5. **No restore has been drilled.** Point-in-time recovery is on, but
    nothing has been restored from it. Needs an owner-approved drill into a
    separate table.
@@ -48,6 +51,10 @@ Owner and channels).
 
 ## Done
 
+- 2026-12-22: detached the Lambda@Edge function that restored
+  `WWW-Authenticate`. Nothing sends that header since `/mcp` dropped its 401.
+  It ran on every response (about 60,000 in the two weeks to Dec 21, 7 to 8 ms
+  each) and caused the Dec 18 and Dec 20 throttle alarms.
 - 2026-12-21: MCP Server Card at `/mcp/server-card` and an AI Catalog at
   `/.well-known/ai-catalog.json`. In the 30 days to Dec 21 those paths and
   `/.well-known/mcp/server-card(.json)` got 183 requests (20, 18 and 3 user
