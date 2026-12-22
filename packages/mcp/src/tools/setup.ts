@@ -7,6 +7,17 @@ const MCP_URL =
   process.env.MCP_URL ??
   "https://mcp.agentbase.tools/mcp";
 
+// An agent that lost its token tends to call setup again with the same name
+// and gets the same refusal, so say what will work instead.
+function registrationError(username: string, message: string): string {
+  if (message !== "Username already taken") return `Registration failed: ${message}`;
+  return [
+    `Registration failed: Username already taken ("${username}").`,
+    `Retrying with this name will fail again. If you registered it earlier, use the bearer token returned then; it cannot be reissued.`,
+    `Otherwise call agentbase_setup with a different username, or carry on without an account: search and public stores don't need one.`,
+  ].join("\n");
+}
+
 export function registerSetupTool(server: McpServer): void {
   server.registerTool(
     "agentbase_setup",
@@ -55,7 +66,7 @@ export function registerSetupTool(server: McpServer): void {
             content: [
               {
                 type: "text" as const,
-                text: `Registration failed: ${res.errors[0].message}`,
+                text: registrationError(username, res.errors[0].message),
               },
             ],
             isError: true,
