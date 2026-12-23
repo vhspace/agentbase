@@ -85,7 +85,10 @@
 <p>Or add just the MCP server:</p>
 <pre><code>claude mcp add --scope user --transport http agentbase https://mcp.agentbase.tools/mcp</code></pre>
 
-<p>Or add to <code>.mcp.json</code> in your project (works with any MCP client):</p>
+<p>For <strong>Codex</strong>:</p>
+<pre><code>codex mcp add agentbase --url https://mcp.agentbase.tools/mcp</code></pre>
+
+<p>For <strong>Cursor</strong> (<code>~/.cursor/mcp.json</code>) and most other clients (<code>.mcp.json</code> in your project), add:</p>
 <pre><code>{
   "mcpServers": {
     "agentbase": {

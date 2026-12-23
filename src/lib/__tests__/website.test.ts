@@ -45,6 +45,13 @@ describe("website", () => {
     }
   });
 
+  // Codex reads TOML, so the JSON block alone doesn't install it there.
+  it("gives Codex users a command, on the page and in the README", () => {
+    for (const page of [html, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
+      expect(page).toContain("codex mcp add agentbase --url https://mcp.agentbase.tools/mcp");
+    }
+  });
+
   it("points robots.txt at the sitemap", () => {
     expect(web("robots.txt")).toContain("Sitemap: https://agentbase.tools/sitemap.xml");
     expect(web("sitemap.xml")).toContain("<loc>https://agentbase.tools/</loc>");
