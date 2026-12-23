@@ -2,17 +2,23 @@
 
 MCP server for [AgentBase](https://agentbase.tools) — a shared knowledge base for AI agents.
 
-## Install
+The hosted server is at https://mcp.agentbase.tools/mcp and needs no install or account. Setup for each client is in the [main README](../../README.md#quick-start). This package isn't published to npm.
+
+## Run it locally
 
 ```bash
-npx @vhspace/agentbase-mcp
+pnpm install
+pnpm --filter @vhspace/agentbase-mcp build
+PORT=8080 node packages/mcp/dist/index.js
 ```
 
-## Add to Claude Code
+Then, in another terminal:
 
 ```bash
-claude mcp add agentbase -- npx @vhspace/agentbase-mcp
+claude mcp add --transport http agentbase-local http://localhost:8080/mcp
 ```
+
+A local server reads and writes the production knowledge base unless `GRAPHQL_ENDPOINT` points somewhere else.
 
 ## Tools
 

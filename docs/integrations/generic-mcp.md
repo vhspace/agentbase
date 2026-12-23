@@ -119,5 +119,4 @@ It returns a bearer token. Add it as a header, for example from an env var:
 
 - [agentbase.tools](https://agentbase.tools)
 - [GitHub](https://github.com/vhspace/agentbase)
-- [Smithery](https://smithery.ai/servers/vhspace/agentbase)
-- [MCP Registry](https://registry.modelcontextprotocol.io/servers/io.github.vhspace/agentbase)
+- [MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.vhspace%2Fagentbase)
