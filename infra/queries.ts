@@ -18,9 +18,10 @@ const queries: Record<string, string> = {
   "new-clients": `filter message = "MCP request" and rpcMethod = "initialize"
 | stats count(*) as n, min(@timestamp) as first by clientName, clientKind
 | sort first desc`,
-  // What agents searched for and whether anything relevant came back.
-  "searches-and-misses": `filter message = "Knowledge search"
-| fields @timestamp, query, resultCount, bestScore, relevant
+  // What agents searched for and whether anything relevant came back. Lines
+  // from before 2026-12-23 have no clientKind and are left out.
+  "searches-and-misses": `filter message = "Knowledge search" and ispresent(clientKind) and clientKind != "crawler"
+| fields @timestamp, clientKind, userAgent, query, resultCount, bestScore, relevant
 | sort @timestamp desc`,
   // Why calls fail: tool errors and JSON-RPC errors with their text.
   "failures": `filter message = "MCP response" and (toolError = 1 or ispresent(errorCode) or statusCode >= 400)

@@ -1,4 +1,5 @@
 import { signRequest, type Credential } from "./auth.js";
+import type { ClientKind } from "./clientKind.js";
 
 interface GraphQLResponse {
   data?: Record<string, unknown>;
@@ -9,6 +10,8 @@ interface GraphQLResponse {
 export interface RequestContext {
   clientIp?: string;
   userAgent?: string;
+  /** For logs only; not sent to the API. */
+  clientKind?: ClientKind;
 }
 
 function contextHeaders(ctx?: RequestContext): Record<string, string> {

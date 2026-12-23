@@ -10,7 +10,7 @@ export type ClientKind = "agent" | "crawler" | "library" | "other";
 const AGENT = /agentbase-claude-plugin|claude-user|claude-code|anthropic\/|codex|cursor|windsurf|cline|roo-?code|goose|continue|copilot|gemini|chatgpt|openai-mcp|zed|coda-agent-runtime|mcp-remote|langchain|crewai|autogen|openai-agents|mistral/i;
 
 // Directory crawlers, uptime monitors, scanners and research probes.
-const CRAWLER = /bot\b|bot\/|crawl|spider|probe|prober|monitor|liveness|health|check|collector|scanner|scoring|census|index|catalog|registry|research|measurement|survey|watch|observer|bench|rank|scout|glama|smithery|pulsemcp|mcpbeat|sentinel|fixter|talaria|histor|hostedmcp|cloudfront|facebookexternalhit|mozilla\/5\.0|audit|verif|director|inventory|archive|mcp-?status|toolpulse|redsift|hardenize|security\.txt/i;
+const CRAWLER = /bot\b|bot\/|crawl|spider|probe|prober|monitor|liveness|health|check|collector|scanner|scoring|census|index|catalog|registry|research|measurement|survey|watch|observer|bench|rank|scout|glama|smithery|pulsemcp|mcpbeat|sentinel|fixter|talaria|histor|hostedmcp|cloudfront|facebookexternalhit|mozilla\/5\.0|audit|verif|director|inventory|archive|mcp-?status|toolpulse|redsift|hardenize|security\.txt|radar|conformance|reliability/i;
 
 // Self-declared probes win over agent names they mention ("mcp4copilot-probe").
 const PROBE = /probe|crawl|spider|\bbot\b|bot\/|[(;] ?\+https?:/i;

@@ -107,7 +107,7 @@ defined in `infra/queries.ts`), all on the MCP log group:
 | `agentbase/agent-tool-calls` | Which non-crawler clients called which tools, with errors. The usage number. |
 | `agentbase/connections-by-kind` | Daily connections and addresses by client kind. |
 | `agentbase/new-clients` | Client names in the window, newest first. |
-| `agentbase/searches-and-misses` | What agents searched for and whether anything relevant came back. |
+| `agentbase/searches-and-misses` | What non-crawler clients searched for and whether anything relevant came back. Searches logged before 2026-12-23 carry no client and are left out. |
 | `agentbase/failures` | Tool and JSON-RPC failures with status, code and reason. |
 
 Every `MCP request` and `MCP response` line carries `clientKind`: `agent` for
@@ -117,7 +117,7 @@ everything else. Read `other`: new real agents land there, such as naphtha
 and roi-agent on 2026-11-28. The rules live in `packages/mcp/src/clientKind.ts`.
 `Discovery request` lines record Server Card and AI Catalog fetches with path, status and clientKind. `MCP response` also has `clientIp`, `protocolVersion`, `errorCode` and
 `errorMessage`. `Knowledge search` has the query text, result count, best
-score and `relevant`. The privacy policy covers logging addresses and queries.
+score, `relevant`, `clientKind` and `userAgent`. The privacy policy covers logging addresses and queries.
 
 - Store content: AppSync types `content` as AWSJSON. The MCP tool sends
   anything that doesn't parse as JSON as a JSON string with contentType
