@@ -212,9 +212,7 @@ update; that happened on 2026-12-15 and 2026-12-16.
 
 ## Open items for the owner
 - Claude directory: submitted 2026-11-28, in review at https://claude.ai/directory/manage/agentbase.
-- ChatGPT directory: draft configured at platform.openai.com/plugins (no auth, domain verified, test cases in); needs a demo video URL, then Submit for review. Steps and text in
-  `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
-  account to submit.
+- ChatGPT directory: 0.1.3 submitted 2026-12-23 (Mira org, Default project at platform.openai.com/plugins), in review. Demo video on the owner's Google Drive, link-shared. ChatGPT (openai-mcp user agent) gets its own server instructions: store only with the user's go-ahead.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
 
 ## Incidents
