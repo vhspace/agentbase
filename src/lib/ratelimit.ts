@@ -1,4 +1,4 @@
-import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { docClient, tableName } from "./db.js";
 
 export interface RateLimitResult {
@@ -8,6 +8,8 @@ export interface RateLimitResult {
   /** Seconds until the current window ends. */
   resetInSeconds: number;
 }
+
+const counterKey = (key: string, bucket: number) => ({ pk: `ratelimit#${key}#${bucket}`, sk: "ratelimit" });
 
 /**
  * Fixed-window counter on the main table. One item per key per window,
@@ -27,7 +29,7 @@ export async function consumeRateLimit(
   const res = await docClient.send(
     new UpdateCommand({
       TableName: tableName,
-      Key: { pk: `ratelimit#${key}#${bucket}`, sk: "ratelimit" },
+      Key: counterKey(key, bucket),
       UpdateExpression: "ADD #count :one SET #ttl = if_not_exists(#ttl, :ttl)",
       ExpressionAttributeNames: { "#count": "count", "#ttl": "ttl" },
       ExpressionAttributeValues: { ":one": 1, ":ttl": windowEnd + windowSeconds },
@@ -42,4 +44,10 @@ export async function consumeRateLimit(
     limit,
     resetInSeconds: windowEnd - nowSec,
   };
+}
+
+/** Forget what was counted for a key in the current window. */
+export async function resetRateLimit(key: string, windowSeconds: number, now = Date.now()): Promise<void> {
+  const bucket = Math.floor(Math.floor(now / 1000) / windowSeconds);
+  await docClient.send(new DeleteCommand({ TableName: tableName, Key: counterKey(key, bucket) }));
 }

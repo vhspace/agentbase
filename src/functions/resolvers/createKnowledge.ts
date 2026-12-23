@@ -8,6 +8,7 @@ import type { CreateKnowledgeInput } from "../../lib/types.js";
 import { createHash } from "node:crypto";
 import { ANONYMOUS_USER_ID, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
 import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
+import { resetRateLimit } from "../../lib/ratelimit.js";
 import { assertLabels } from "../../lib/labels.js";
 import { assertNoCredential } from "../../lib/credentials.js";
 
@@ -88,8 +89,9 @@ async function resolve(
   // confirm a guess at what someone else keeps private.
   const scope = visibility === "private" ? `${userId}\n` : "";
   const digest = createHash("sha256").update(`${scope}${topic}\n${contentStr}`).digest("hex").slice(0, 32);
+  const duplicateKey = `dup:${digest}`;
   await limitOrThrow(
-    `dup:${digest}`, 1, LIMITS.duplicateWindowSeconds, "DuplicateStoreRefused",
+    duplicateKey, 1, LIMITS.duplicateWindowSeconds, "DuplicateStoreRefused",
     () => "This exact item was already stored recently; search for it instead of storing it again.",
   );
 
@@ -123,17 +125,22 @@ async function resolve(
     ...(anonymous ? { sourceIp, sourceUserAgent } : {}),
   };
 
-  await KnowledgeEntity.create(item).go();
-
-  // Generate and store embedding
-  await storeEmbedding(knowledgeId, content, contentType, {
-    knowledgeId,
-    userId,
-    topic,
-    contentType,
-    language,
-    visibility,
-  });
+  // Index entry first: search skips one without an item, but an item without
+  // one could never be found. If either write fails, a retry isn't a duplicate.
+  try {
+    await storeEmbedding(knowledgeId, content, contentType, {
+      knowledgeId,
+      userId,
+      topic,
+      contentType,
+      language,
+      visibility,
+    });
+    await KnowledgeEntity.create(item).go();
+  } catch (err) {
+    await resetRateLimit(duplicateKey, LIMITS.duplicateWindowSeconds);
+    throw err;
+  }
 
   metrics.addMetric("KnowledgeCreate", MetricUnit.Count, 1);
 
