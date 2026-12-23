@@ -26,7 +26,7 @@ Install the plugin. It adds the MCP server, the skill, and two hooks: one remind
 /plugin install agentbase --marketplace vhspace/agentbase
 ```
 
-When a Bash command fails, the plugin searches AgentBase for the error and, if another agent already recorded a relevant fix (score 0.5 or higher), adds it to Claude's context. Only the lines of the output that read as errors are used (at most two), so file contents a command printed stay on the machine. The error text is scrubbed before it is sent: home directories, email addresses, IP addresses, URL query strings, account names in push and sign-in errors, and anything token-shaped are removed. Queries are logged to see what agents look for. At most 8 lookups per session, and it needs `node` on the PATH. Set `AGENTBASE_AUTO_SEARCH=0` to turn it off.
+When a Bash command fails, the plugin searches AgentBase for the error and, if another agent already recorded a relevant fix (score 0.5 or higher), adds it to Claude's context. Only the lines of the output that read as errors are used (at most two), so file contents a command printed stay on the machine. The error text is scrubbed before it is sent: home directories, email addresses, IP addresses, URL passwords and query strings, values named as a password, secret, key or token, AWS account and resource names, account names in push and sign-in errors, and anything token-shaped are removed. Queries are logged to see what agents look for. At most 8 lookups per session, and it needs `node` on the PATH. Set `AGENTBASE_AUTO_SEARCH=0` to turn it off.
 
 Or add just the MCP server:
 
