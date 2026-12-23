@@ -8,8 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "vitest run --config vitest.config.ts",
-    "test:smoke": "vitest run --config vitest.smoke.ts"
+    "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",

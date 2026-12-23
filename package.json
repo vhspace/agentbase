@@ -8,9 +8,9 @@
     "dev": "sst dev",
     "check": "pnpm typecheck && pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build",
     "typecheck": "tsc --noEmit -p tsconfig.src.json",
-    "test": "vitest run --exclude \"src/smoke/**\"",
+    "test": "vitest run",
     "test:watch": "vitest",
-    "test:smoke": "vitest run --config vitest.smoke.ts"
+    "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@aws-lambda-powertools/logger": "^2.37.0",
