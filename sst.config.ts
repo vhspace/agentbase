@@ -19,6 +19,14 @@ export default $config({
     };
   },
   async run() {
+    // SST 4.2.0 lets any AWS account invoke a function that has a URL directly, with an event of its
+    // own making (a false caller address, for one). Allow only calls that come through the URL.
+    $transform(aws.lambda.Permission, (args) => {
+      if (args.action === "lambda:InvokeFunction" && args.principal === "*") {
+        args.invokedViaFunctionUrl = true;
+      }
+    });
+
     const { table } = await import("./infra/database");
     const { vectorConfig } = await import("./infra/vectors");
     const { api } = await import("./infra/api");

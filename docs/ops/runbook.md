@@ -170,6 +170,10 @@ unset, anonymous stores stop working. To rotate it, run
 deploy. Verified 2026-11-29 with forged `X-Forwarded-For` and viewer-ip
 headers. The log recorded the real address.
 
+`McpServer` and `OAuthServer` can only be invoked through their URLs (`sst.config.ts`). SST 4.2.0 otherwise
+lets any AWS account call them directly with an event of its own, caller address included. After an
+SST upgrade, check that every `*` statement in `aws lambda get-policy` still has a condition.
+
 ## Known noise
 | Pattern | Scope | Note |
 | --- | --- | --- |
