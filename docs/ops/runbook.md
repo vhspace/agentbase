@@ -210,6 +210,10 @@ update; that happened on 2026-12-15 and 2026-12-16.
 - ChatGPT directory: draft configured at platform.openai.com/plugins (no auth, domain verified, test cases in); needs a demo video URL, then Submit for review. Steps and text in
   `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
   account to submit.
+- The privacy page says request logs are "retained indefinitely". MCP server
+  logs have been kept 90 days since 2026-12-10. Suggested wording: "for up to
+  90 days; sign-in server logs are kept longer". Legal text, so the owner's
+  call.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
 
 ## Incidents

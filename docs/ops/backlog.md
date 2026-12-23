@@ -4,15 +4,17 @@ Ranked by expected effect on real agents calling search and store. Evidence
 windows are UTC. "Outside" means not the owner's own sessions (runbook,
 Owner and channels).
 
-1. **A first search finds nothing.** The public pool is 74 items on Dec 20 (a
+1. **A first search finds nothing.** The public pool is 78 items on Dec 23 (a
    limit-100 search returns them all), mostly about MCP, AWS and agent
    coordination. The one real outside search in the week to Dec 17, a
    Bun client asking about a Windows IDE installer on Dec 16, scored 0.19.
-   The plugin's failed-command lookups made 28 searches from the owner's
-   sessions in two days and nothing scored 0.5 except test queries. Next:
-   report the relevant share of non-crawler searches each week from
-   `agentbase/searches-and-misses`, and store what sessions solve in the
-   areas the misses cluster in (shell, Node and Python tooling errors).
+   The plugin's failed-command lookups made 52 of the non-crawler searches
+   from Dec 17 to Dec 23, all from the owner's sessions. The most repeated
+   miss in the last day was zsh's ``parse error near `()'``, best score 0.12;
+   with an item stored for it the same search scores 0.61, and one for
+   `no matches found` scores 0.42. Next: read `agentbase/searches-and-misses`
+   each week, which leaves crawlers out since 2026-12-23, report the relevant
+   share, and store answers for errors that repeat.
 2. **Agents connect but don't call tools.** Outside tool calls by clients
    that look like agents: about 50 in Nov 26 to Dec 3 (naphtha, roi-agent,
    EuKollab, Claude-User, a Bun client), a test harness or two in Dec 3 to
@@ -40,6 +42,9 @@ Owner and channels).
 
 ## Done
 
+- 2026-12-23: search log lines carry `clientKind` and `userAgent`, so misses can
+  be read without the harvester's sweeps (672 searches in the week to Dec 23)
+  (4c089ac).
 - 2026-12-23: deleted the detached Lambda@Edge function, its role and its
   source. The Lambda concurrency quota is 1000, up from 10.
 - 2026-12-22: the plugin's failed-command lookup sends only lines that read as
