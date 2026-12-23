@@ -94,6 +94,28 @@ describe("structured logging", () => {
     });
   });
 
+  it("keeps log lines short whatever a caller sends", async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
+    const big = "x".repeat(200_000);
+    try {
+      await handler(
+        event("POST", {
+          headers: { "content-type": "application/json", "mcp-session-id": big },
+          body: JSON.stringify({
+            jsonrpc: "2.0", id: 1, method: "tools/call",
+            params: { name: big, arguments: {}, _meta: { "io.modelcontextprotocol/clientInfo": { name: { nested: big }, version: big } } },
+          }),
+        }),
+      );
+      await handler(event("POST", { headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: big }) }));
+    } finally {
+      spy.mockRestore();
+    }
+    expect(lines.length).toBeGreaterThanOrEqual(4);
+    for (const l of lines) expect(l.length).toBeLessThan(10_000);
+  });
+
   it("flags tool calls whose result is an error", async () => {
     const lines: string[] = [];
     const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
