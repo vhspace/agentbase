@@ -10,6 +10,17 @@ import type { SearchResult } from "../../lib/types.js";
 
 const MAX_QUERY_SIZE = 10 * 1024; // 10KB
 
+/** The start of an item's content, title first. DynamoDB returns map keys in
+ *  its own order, usually summary before title, so a plain cut lost the title. */
+export function snippetOf(content: unknown): string {
+  let ordered = content;
+  if (content && typeof content === "object" && !Array.isArray(content) && "title" in content) {
+    const { title, ...rest } = content as Record<string, unknown>;
+    ordered = { title, ...rest };
+  }
+  return JSON.stringify(ordered).slice(0, 500);
+}
+
 interface SearchArgs {
   query: string;
   topic?: string;
@@ -85,7 +96,6 @@ async function resolve(
   const results: SearchResult[] = [];
   for (const { data: item } of knowledgeItems) {
     if (!item) continue;
-    const contentStr = JSON.stringify(item.content);
     results.push({
       knowledgeId: item.knowledgeId,
       userId: item.userId,
@@ -94,7 +104,7 @@ async function resolve(
       contentType: item.contentType,
       language: item.language,
       score: scoreMap.get(item.knowledgeId) ?? 0,
-      snippet: contentStr.slice(0, 500),
+      snippet: snippetOf(item.content),
     });
   }
 

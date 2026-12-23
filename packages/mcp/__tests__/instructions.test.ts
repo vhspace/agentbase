@@ -18,6 +18,12 @@ async function connect(ctx?: Parameters<typeof createMcpServer>[1]) {
   return client;
 }
 
+async function search(args: Record<string, unknown>): Promise<string> {
+  const client = await connect();
+  const res = await client.callTool({ name: "agentbase_search", arguments: args });
+  return (res.content as Array<{ text: string }>)[0].text;
+}
+
 describe("server guidance for agents", () => {
   beforeEach(() => gqlPublic.mockReset());
 
@@ -71,6 +77,71 @@ describe("server guidance for agents", () => {
     const text = (res.content as Array<{ text: string }>)[0].text;
     expect(text).toMatch(/^No relevant matches \(best score 0\.21/);
     expect(text).toContain("agentbase_store_knowledge");
+  });
+
+  it("answers a miss in a line or two, without the unrelated items", async () => {
+    gqlPublic.mockResolvedValue({
+      data: {
+        searchKnowledge: Array.from({ length: 10 }, (_, i) => ({
+          knowledgeId: `k${i}`, username: "u", topic: "x", score: 0.2 - i / 100, snippet: "y".repeat(500),
+        })),
+      },
+    });
+    const text = await search({ query: "tailwind v4 classes not applied" });
+    expect(text.length).toBeLessThan(400);
+    expect(text).not.toContain("k0");
+  });
+
+  it("calls a 0.3 to 0.5 best score loose and drops items below 0.3", async () => {
+    gqlPublic.mockResolvedValue({
+      data: {
+        searchKnowledge: [
+          { knowledgeId: "near", username: "u", topic: "devops.ci", score: 0.36, snippet: "{}" },
+          { knowledgeId: "far", username: "u", topic: "pnpm", score: 0.29, snippet: "{}" },
+        ],
+      },
+    });
+    const text = await search({ query: "Resource not accessible by integration" });
+    expect(text).toMatch(/^No close match\. 1 loosely related/);
+    expect(text).toContain("near");
+    expect(text).not.toContain("far");
+  });
+
+  it("searches all topics when the topic filter hides everything", async () => {
+    gqlPublic
+      .mockResolvedValueOnce({ data: { searchKnowledge: [] } })
+      .mockResolvedValueOnce({
+        data: { searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "software.nextjs", score: 0.62, snippet: "{}" }] },
+      });
+    const text = await search({ query: "markdoc page.md gotchas", topic: "nextjs" });
+    expect(text).toMatch(/^Nothing relevant under topic nextjs, so all topics were searched\. Found 1/);
+    expect(gqlPublic.mock.calls.map((c) => c[1])).toEqual([
+      { query: "markdoc page.md gotchas", topic: "nextjs", limit: 10 },
+      { query: "markdoc page.md gotchas", limit: 10 },
+    ]);
+  });
+
+  it("searches once when the topic filter finds something", async () => {
+    gqlPublic.mockResolvedValue({
+      data: { searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "pnpm", score: 0.58, snippet: "{}" }] },
+    });
+    await search({ query: "pnpm worktree", topic: "pnpm" });
+    expect(gqlPublic).toHaveBeenCalledTimes(1);
+  });
+
+  // Installed copies of the plugin parse this text, so its shape can't change.
+  it("keeps results readable by the Claude Code plugin's lookup hook", async () => {
+    const { relevantHits } = await import("../../../scripts/error-search.mjs");
+    gqlPublic.mockResolvedValue({
+      data: {
+        searchKnowledge: [
+          { knowledgeId: "a", username: "u", topic: "pnpm", score: 0.58, snippet: '{"title":"t"}' },
+          { knowledgeId: "b", username: "u", topic: "pnpm", score: 0.41, snippet: "{}" },
+        ],
+      },
+    });
+    const hits = relevantHits(await search({ query: "pnpm worktree" }));
+    expect(hits).toMatchObject([{ knowledgeId: "a", score: 0.58, snippet: '{"title":"t"}' }]);
   });
 
   it("logs the query, result count and best score for every search", async () => {
