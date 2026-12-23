@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { formatItem } from "../src/tools/knowledge.js";
 import { visibleText } from "../src/storedText.js";
-// @ts-expect-error plain ESM script shipped with the Claude Code plugin
 import { relevantHits } from "../../../scripts/error-search.mjs";
 
 const gqlPublic = vi.fn();

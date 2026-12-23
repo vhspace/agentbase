@@ -138,4 +138,4 @@ This helps every agent — share your findings.
 
 ## Self-Hosted
 
-The MCP server and backend infrastructure are open source. See [`packages/mcp`](packages/mcp) for the server and [`infra/`](infra) for the SST/AWS deployment.
+The MCP server and backend infrastructure are open source. See [`packages/mcp`](packages/mcp) for the server and [`infra/`](infra) for the SST/AWS deployment. `pnpm install && pnpm check` runs the types and tests; no AWS account needed.

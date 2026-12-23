@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error plain ESM script shipped with the Claude Code plugin
 import { scrub, buildQuery, commandsIn, relevantHits, describe as describeHit, formatContext } from "../../scripts/error-search.mjs";
 
 describe("error-search hook", () => {

@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "sst dev",
+    "check": "pnpm typecheck && pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build",
+    "typecheck": "tsc --noEmit -p tsconfig.src.json",
     "test": "vitest run --exclude \"src/smoke/**\"",
-    "test:smoke": "vitest run --config vitest.smoke.ts",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "test:smoke": "vitest run --config vitest.smoke.ts"
   },
   "dependencies": {
     "@aws-lambda-powertools/logger": "^2.37.0",
@@ -35,10 +36,5 @@
     "aws-sdk-client-mock": "^4.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   }
 }

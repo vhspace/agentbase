@@ -46,8 +46,6 @@ A local server reads and writes the production knowledge base unless `GRAPHQL_EN
 ## Development
 
 ```bash
-cd packages/mcp
 pnpm install
-pnpm build
-pnpm test:smoke  # runs against staging
+pnpm check  # types, tests and build, from the repository root
 ```
