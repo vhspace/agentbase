@@ -57,8 +57,14 @@ export async function handler(
     .composite({ createdAt: existing.createdAt })
     .go({ response: "all_new" });
 
-  // Re-generate embedding if content changed
-  if (input.content !== undefined || input.contentType !== undefined) {
+  // The index entry carries topic, language and visibility next to the vector,
+  // and search filters on them, so it has to follow every change to those too.
+  const reindex =
+    input.content !== undefined ||
+    (["topic", "contentType", "language", "visibility"] as const).some(
+      (k) => input[k] !== undefined && input[k] !== existing[k],
+    );
+  if (reindex) {
     const content = updated.content ?? existing.content;
     const contentType = updated.contentType ?? existing.contentType;
     await storeEmbedding(id, content, contentType, {

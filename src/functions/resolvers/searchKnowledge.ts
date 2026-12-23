@@ -84,7 +84,8 @@ async function resolve(
   // Build results
   const results: SearchResult[] = [];
   for (const { data: item } of knowledgeItems) {
-    if (!item) continue;
+    // The table decides what is public; the index can lag behind it.
+    if (item?.visibility !== "public") continue;
     const contentStr = JSON.stringify(item.content);
     results.push({
       knowledgeId: item.knowledgeId,
