@@ -6,21 +6,13 @@ import { storeEmbedding } from "../../lib/embeddings.js";
 import { AppError } from "../../lib/errors.js";
 import type { CreateKnowledgeInput } from "../../lib/types.js";
 import { createHash } from "node:crypto";
-import { ANONYMOUS_USER_ID, LIMITS, callerContext } from "../../lib/anonymous.js";
-import { consumeRateLimit } from "../../lib/ratelimit.js";
+import { ANONYMOUS_USER_ID, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
+import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
+import { assertLabels } from "../../lib/labels.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024; // 256KB
 const MAX_ITEMS_PER_USER = 10_000;
-
-async function limitOrThrow(key: string, limit: number, windowSeconds: number, metric: string, message: (resetIn: number) => string) {
-  const rl = await consumeRateLimit(key, limit, windowSeconds);
-  if (!rl.allowed) {
-    metrics.addMetric(metric, MetricUnit.Count, 1);
-    logger.warn("Rate limited", { key: key.split(":")[0], limit, count: rl.count });
-    throw new AppError("RATE_LIMITED", message(rl.resetInSeconds));
-  }
-}
 
 async function resolve(
   event: AppSyncResolverEvent<{ input: CreateKnowledgeInput }>,
@@ -54,7 +46,7 @@ async function resolve(
       );
     }
     await limitOrThrow(
-      `anon-store:${sourceIp ?? "unknown"}`, LIMITS.anonStorePerIp, 3600, "AnonymousStoreRateLimited",
+      `anon-store:${sourceIp ? addressKey(sourceIp) : "unknown"}`, LIMITS.anonStorePerIp, 3600, "AnonymousStoreRateLimited",
       (r) => `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
     );
     await limitOrThrow(
@@ -62,10 +54,7 @@ async function resolve(
       (r) => `AgentBase is taking too many anonymous stores right now; try again in ${r}s or connect with an account.`,
     );
   } else {
-    await limitOrThrow(
-      `user-store:${userId}`, LIMITS.userStore, 3600, "UserStoreRateLimited",
-      (r) => `Stores are limited to ${LIMITS.userStore} per hour per account; try again in ${r}s.`,
-    );
+    await limitAccountStores(userId);
   }
 
   // Validate topic
@@ -75,6 +64,8 @@ async function resolve(
       "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens",
     );
   }
+
+  assertLabels({ contentType, language });
 
   // Validate content size
   const contentStr = JSON.stringify(content);
@@ -89,8 +80,11 @@ async function resolve(
     );
   }
 
-  // The same finding stored twice is spam or a retry loop either way.
-  const digest = createHash("sha256").update(`${topic}\n${contentStr}`).digest("hex").slice(0, 32);
+  // The same finding stored twice is spam or a retry loop either way. Private
+  // items are compared only with their owner's: a refusal would otherwise
+  // confirm a guess at what someone else keeps private.
+  const scope = visibility === "private" ? `${userId}\n` : "";
+  const digest = createHash("sha256").update(`${scope}${topic}\n${contentStr}`).digest("hex").slice(0, 32);
   await limitOrThrow(
     `dup:${digest}`, 1, LIMITS.duplicateWindowSeconds, "DuplicateStoreRefused",
     () => "This exact item was already stored recently; search for it instead of storing it again.",

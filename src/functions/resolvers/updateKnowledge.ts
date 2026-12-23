@@ -3,6 +3,8 @@ import { logger } from "../../lib/powertools.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { storeEmbedding } from "../../lib/embeddings.js";
 import { AppError } from "../../lib/errors.js";
+import { limitAccountStores } from "../../lib/limits.js";
+import { assertLabels } from "../../lib/labels.js";
 import type { UpdateKnowledgeInput } from "../../lib/types.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
@@ -36,6 +38,8 @@ export async function handler(
     );
   }
 
+  assertLabels(input);
+
   // Validate content size if provided
   if (input.content !== undefined) {
     const contentStr = JSON.stringify(input.content);
@@ -43,6 +47,8 @@ export async function handler(
       throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
     }
   }
+
+  await limitAccountStores(userId);
 
   const now = new Date().toISOString();
   const updates: Record<string, unknown> = { updatedAt: now };

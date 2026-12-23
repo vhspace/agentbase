@@ -5,7 +5,7 @@ import { UserEntity } from "../../lib/entities/user.js";
 import { computeFingerprint, validatePublicKey } from "../../lib/auth/keys.js";
 import { AppError } from "../../lib/errors.js";
 import type { RegisterUserInput } from "../../lib/types.js";
-import { LIMITS, callerContext } from "../../lib/anonymous.js";
+import { LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
 import { assertProfileSize, isReservedUsername, publicPart } from "../../lib/users.js";
 
@@ -43,7 +43,7 @@ async function resolve(
   // Accounts lift the anonymous limits, so minting them must be limited too.
   const caller = callerContext(event);
   for (const [key, cap] of [
-    [`register:${caller.clientIp ?? "unattributed"}`, LIMITS.registerPerIp],
+    [`register:${caller.clientIp ? addressKey(caller.clientIp) : "unattributed"}`, LIMITS.registerPerIp],
     ["register-global", LIMITS.registerGlobal],
   ] as const) {
     const rl = await consumeRateLimit(key, cap, 3600);

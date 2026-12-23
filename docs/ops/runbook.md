@@ -127,7 +127,7 @@ score, `relevant`, `clientKind` and `userAgent`. The privacy policy covers loggi
   `contentBytes` and `forwarded`.
 - Flood limits: `Rate limited` WARN lines in the resolver logs, and metrics
   `AnonymousStoreRateLimited`, `AnonymousStoreGlobalLimited`,
-  `UserStoreRateLimited`, `DuplicateStoreRefused`, `SearchRateLimited` and
+  `UserStoreRateLimited`, `UserStoreGlobalLimited`, `DuplicateStoreRefused`, `SearchRateLimited` and
   `RegisterRateLimited`.
 - Cost: `aws ce get-cost-and-usage` filtered `Not RECORD_TYPE in [Credit, Refund]`.
   About $0.70/month gross, mostly Route 53 ($0.71 in November, $0.64 for

@@ -20,8 +20,10 @@ export const LIMITS = {
   anonStorePerIp: 60,
   /** Anonymous stores across everyone: bounds cost if addresses rotate. */
   anonStoreGlobal: 1000,
-  /** Stores per account. */
+  /** Stores and updates per account. */
   userStore: 300,
+  /** Stores and updates across all accounts: bounds cost if accounts multiply. */
+  userStoreGlobal: 3000,
   /** Largest anonymous item, bytes of JSON. Accounts get 256KB. */
   anonMaxBytes: 32 * 1024,
   /** Identical topic+content is refused for this many seconds. */
@@ -60,6 +62,21 @@ export function callerContext(event: AppSyncResolverEvent<unknown>): CallerConte
     clientIp: headers[CLIENT_IP_HEADER]?.split(",")[0]?.trim() || undefined,
     userAgent: headers[CLIENT_UA_HEADER] || undefined,
   };
+}
+
+/**
+ * What a per-address limit counts by. An IPv6 customer gets at least a /64 and
+ * can send from any address in it, so those count as one.
+ */
+export function addressKey(ip: string): string {
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return mapped[1];
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
 }
 
 // Kept for older imports.

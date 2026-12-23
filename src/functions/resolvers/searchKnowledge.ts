@@ -2,7 +2,7 @@ import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
 import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { UserEntity } from "../../lib/entities/user.js";
-import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME, LIMITS, callerContext } from "../../lib/anonymous.js";
+import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
 import { AppError } from "../../lib/errors.js";
 import { queryVectors } from "../../lib/embeddings.js";
@@ -38,7 +38,7 @@ async function resolve(
   const [key, cap] = userId
     ? [`search:user:${userId}`, LIMITS.searchPerCaller]
     : caller.clientIp
-      ? [`search:ip:${caller.clientIp}`, LIMITS.searchPerCaller]
+      ? [`search:ip:${addressKey(caller.clientIp)}`, LIMITS.searchPerCaller]
       : ["search:unattributed", LIMITS.searchUnattributedGlobal];
   const rl = await consumeRateLimit(key, cap, 3600);
   if (!rl.allowed) {
