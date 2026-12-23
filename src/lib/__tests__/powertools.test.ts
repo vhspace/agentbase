@@ -5,7 +5,7 @@ describe("withMetrics", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("publishes buffered metrics after the handler resolves", async () => {
-    const publish = vi.spyOn(metrics, "publishStoredMetrics").mockImplementation(() => {});
+    const publish = vi.spyOn(metrics, "publishStoredMetrics").mockReturnValue(metrics);
     const handler = withMetrics(async (n: number) => n * 2);
 
     await expect(handler(21)).resolves.toBe(42);
@@ -13,7 +13,7 @@ describe("withMetrics", () => {
   });
 
   it("still publishes when the handler throws", async () => {
-    const publish = vi.spyOn(metrics, "publishStoredMetrics").mockImplementation(() => {});
+    const publish = vi.spyOn(metrics, "publishStoredMetrics").mockReturnValue(metrics);
     const handler = withMetrics(async () => {
       throw new Error("boom");
     });

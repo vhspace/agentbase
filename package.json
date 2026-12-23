@@ -21,11 +21,13 @@
     "@aws-sdk/lib-dynamodb": "^3.1179.0",
     "@aws-sdk/util-dynamodb": "^3.996.9",
     "@middy/core": "^5.0.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "electrodb": "^3.9.3",
-    "jose": "^6.3.1",
+    "jose": "6.3.1",
     "sst": "4.2.0",
     "sst-darwin-arm64": "^4.2.0",
-    "ulidx": "^2.0.0"
+    "ulidx": "^2.0.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.0",
