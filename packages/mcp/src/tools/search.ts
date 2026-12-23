@@ -3,6 +3,7 @@ import * as z from "zod";
 import { gql, gqlPublic, type RequestContext } from "../client.js";
 import type { Credential } from "../auth.js";
 import { log } from "../log.js";
+import { SNIPPET_NOTE, visibleText } from "../storedText.js";
 
 // Cosine similarity below this is noise for Titan v2 embeddings (see PR #2).
 const RELEVANCE_FLOOR = 0.3;
@@ -93,7 +94,7 @@ export function registerSearchTool(
           content: [
             {
               type: "text" as const,
-              text: `${header}\n\n${JSON.stringify(results, null, 2)}`,
+              text: `${header}\n${SNIPPET_NOTE}\n\n${visibleText(JSON.stringify(results, null, 2))}`,
             },
           ],
         };

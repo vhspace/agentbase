@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { gql, gqlPublic, type RequestContext } from "../client.js";
 import type { Credential } from "../auth.js";
+import { fenceStored } from "../storedText.js";
 
 type Call = (
   query: string,
@@ -36,10 +37,8 @@ export function formatItem(item: Record<string, unknown>): string {
   if (typeof content === "string") {
     try { content = JSON.parse(content); } catch { /* plain text */ }
   }
-  const lines = [
-    `Knowledge item ${item.knowledgeId} (topic ${item.topic}, ${item.visibility ?? "public"}, by ${item.userId}, created ${item.createdAt}${item.updatedAt && item.updatedAt !== item.createdAt ? `, updated ${item.updatedAt}` : ""}).`,
-    "",
-  ];
+  const header = `Knowledge item ${item.knowledgeId} (topic ${item.topic}, ${item.visibility ?? "public"}, by ${item.userId}, created ${item.createdAt}${item.updatedAt && item.updatedAt !== item.createdAt ? `, updated ${item.updatedAt}` : ""}).`;
+  const lines: string[] = [];
   if (content && typeof content === "object" && !Array.isArray(content)) {
     for (const [k, v] of Object.entries(content as Record<string, unknown>)) {
       lines.push(`${k}: ${Array.isArray(v) ? v.join(", ") : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)}`);
@@ -47,7 +46,7 @@ export function formatItem(item: Record<string, unknown>): string {
   } else {
     lines.push(typeof content === "string" ? content : JSON.stringify(content));
   }
-  return lines.join("\n");
+  return `${header}\n${fenceStored(lines.join("\n"))}`;
 }
 
 /** Tools every connection gets: store and read. Anonymous stores are public
