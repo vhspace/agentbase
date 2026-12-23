@@ -275,6 +275,19 @@ describe("limits and labels on stored items", () => {
     }
   });
 
+  it("refuses a credential in a public item but allows it in a private one", async () => {
+    const { create, update } = await load();
+    const content = `token ${"ghp_"}${"aB3dE5fG7h".repeat(4).slice(0, 36)}`;
+    await expect(create(makeAuthEvent({ input: { ...item, content } }))).rejects.toThrow("GitHub token");
+    await expect(update(makeAuthEvent({ id: "k-1", input: { content } }))).rejects.toThrow("GitHub token");
+    expect(mockCreate).not.toHaveBeenCalled();
+    await expect(create(makeAuthEvent({ input: { ...item, content, visibility: "private" } }))).resolves.toBeDefined();
+
+    mockGet.mockResolvedValue({ data: { ...item, content, knowledgeId: "k-1", userId: "user-123", visibility: "private" } });
+    await expect(update(makeAuthEvent({ id: "k-1", input: { visibility: "public" } }))).rejects.toThrow("GitHub token");
+    expect(mockPatch).not.toHaveBeenCalled();
+  });
+
   it("does not tell one account that another stored the same private text", async () => {
     const { create } = await load();
     const as = (userId: string, visibility: "public" | "private") => {

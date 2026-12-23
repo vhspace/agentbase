@@ -5,6 +5,7 @@ import { storeEmbedding } from "../../lib/embeddings.js";
 import { AppError } from "../../lib/errors.js";
 import { limitAccountStores } from "../../lib/limits.js";
 import { assertLabels } from "../../lib/labels.js";
+import { assertNoCredential } from "../../lib/credentials.js";
 import type { UpdateKnowledgeInput } from "../../lib/types.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
@@ -46,6 +47,10 @@ export async function handler(
     if (Buffer.byteLength(contentStr, "utf8") > MAX_CONTENT_SIZE) {
       throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
     }
+  }
+
+  if ((input.visibility ?? existing.visibility) === "public" && (input.content !== undefined || existing.visibility !== "public")) {
+    assertNoCredential(input.content ?? existing.content);
   }
 
   await limitAccountStores(userId);

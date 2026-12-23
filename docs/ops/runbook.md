@@ -145,13 +145,18 @@ Numbers in `src/lib/anonymous.ts` (`LIMITS`), all per hour unless noted:
 | --- | --- |
 | Anonymous stores per address | 60 |
 | Anonymous stores overall | 1000 |
-| Stores per account | 300 |
+| Stores and updates per account | 300 |
+| Stores and updates by all accounts | 3000 |
 | Anonymous item size | 32KB (accounts 256KB) |
 | Identical topic and content | refused for 24h |
 | Searches per address or account | 600 |
 | Searches with no identifiable caller | 3000 overall |
 | New accounts per address | 10 |
 | New accounts overall | 300 |
+| OAuth client registrations overall | 60 |
+| Accounts from the OAuth connect page overall | 60 |
+
+An IPv6 address counts as its /64.
 
 The client address comes from `x-agentbase-viewer-ip`, which a CloudFront
 viewer-request function (`StampViewerIp`, `infra/edge.ts`) writes on every

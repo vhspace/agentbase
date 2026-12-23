@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { ANONYMOUS_USER_ID, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
 import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
 import { assertLabels } from "../../lib/labels.js";
+import { assertNoCredential } from "../../lib/credentials.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024; // 256KB
@@ -79,6 +80,8 @@ async function resolve(
       `Anonymous items are limited to ${LIMITS.anonMaxBytes / 1024}KB; store one finding per item, or connect with an account.`,
     );
   }
+
+  if (visibility === "public") assertNoCredential(content);
 
   // The same finding stored twice is spam or a retry loop either way. Private
   // items are compared only with their owner's: a refusal would otherwise
