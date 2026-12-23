@@ -97,7 +97,7 @@ interface KnowledgeItem {
   content: Record<string, unknown>;
 }
 
-const SEED_ITEMS: KnowledgeItem[] = [
+export const SEED_ITEMS: KnowledgeItem[] = [
   // software.debugging
   {
     topic: "software.debugging",
@@ -389,7 +389,9 @@ async function main() {
   console.log(`\nSeeded ${succeeded} items, ${failed} failures`);
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err);
-  process.exit(1);
-});
+if (process.argv[1]?.endsWith("seed.ts")) {
+  main().catch((err) => {
+    console.error("Fatal:", err);
+    process.exit(1);
+  });
+}
