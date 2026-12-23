@@ -36,6 +36,14 @@ describe("server guidance for agents", () => {
     expect(instructions.length).toBeLessThan(2048);
   });
 
+  it("asks ChatGPT to get the user's go-ahead before storing anything", async () => {
+    const chatgpt = (await connect({ userAgent: "openai-mcp/1.0.0" })).getInstructions() ?? "";
+    expect(chatgpt).toContain("only after the user agrees");
+    expect(chatgpt).not.toContain("without being asked");
+    const claude = (await connect({ userAgent: "claude-code/2.1.349 (cli)" })).getInstructions() ?? "";
+    expect(claude).toContain("without being asked");
+  });
+
   it("does not mark setup as destructive", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
