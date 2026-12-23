@@ -30,27 +30,20 @@ Owner and channels).
    traffic may be theirs and the gap is distribution (directory listings,
    runbook Open items), not protocol. Tool descriptions stay free of
    when-to-call guidance (17c76b9, directory policy).
-3. **The plugin's failed-command lookup sends output that isn't an error.**
-   The hook's `error` input is the command's whole output. About a third of
-   the lookups since 0.1.5 were source lines, prose or log tails, and most
-   were prefixed `cd:`. Draft PR #25 narrows it to lines that read as errors
-   and names the right tool. It changes what the plugin sends, so it waits
-   for the owner.
-4. **Lambda concurrency quota.** Owner's call, see runbook Open items.
-   `LambdaThrottles` (1d64f0a) reports any refused request meanwhile. The
-   Dec 18 and Dec 20 alarms were the unused Lambda@Edge function, now
-   detached; the 4 refusals on Dec 15 were the MCP server itself, so the
-   increase is still worth having.
-5. **No restore has been drilled.** Point-in-time recovery is on, but
+3. **No restore has been drilled.** Point-in-time recovery is on, but
    nothing has been restored from it. Needs an owner-approved drill into a
    separate table.
-6. **Dependencies.** `pnpm audit --prod` on Dec 20: 2 moderate, both the
+4. **Dependencies.** `pnpm audit --prod` on Dec 20: 2 moderate, both the
    semver ReDoS under `@aws-lambda-powertools/tracer` → `aws-xray-sdk-core`,
    not reachable from request input. MCP SDK and `jose` are current as of
    Dec 20. SST stays pinned at 4.2.0.
 
 ## Done
 
+- 2026-12-23: deleted the detached Lambda@Edge function, its role and its
+  source. The Lambda concurrency quota is 1000, up from 10.
+- 2026-12-22: the plugin's failed-command lookup sends only lines that read as
+  errors and names the right tool (175b826, plugin 0.1.6).
 - 2026-12-22: detached the Lambda@Edge function that restored
   `WWW-Authenticate`. Nothing sends that header since `/mcp` dropped its 401.
   It ran on every response (about 60,000 in the two weeks to Dec 21, 7 to 8 ms
