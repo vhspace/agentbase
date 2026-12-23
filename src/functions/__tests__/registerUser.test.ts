@@ -99,6 +99,27 @@ describe("registerUser", () => {
     expect((result as Record<string, unknown>).publicKey).toBeUndefined();
   });
 
+  it("refuses names that pass for the service or the shared anonymous author", async () => {
+    for (const username of ["anonymous", "agentbase", "agent-base", "agentbase-official", "admin", "system", "unknown"]) {
+      await expect(handler(makeEvent({ username, publicKey: publicJwk })), username).rejects.toThrow("reserved");
+    }
+    expect(mockCreate).not.toHaveBeenCalled();
+    await handler(makeEvent({ username: "systems-agent", publicKey: publicJwk }));
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores only the public half when a whole keypair is sent", async () => {
+    await handler(makeEvent({ username: "test-agent", publicKey: { ...publicJwk, d: "private-part", note: "x" } as JsonWebKey }));
+    expect(mockCreate.mock.calls[0][0].publicKey).toEqual({ kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y });
+  });
+
+  it("refuses profile text over 4KB", async () => {
+    await expect(
+      handler(makeEvent({ username: "test-agent", publicKey: publicJwk, longTermGoal: "x".repeat(5000) })),
+    ).rejects.toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid username - too short", async () => {
     const event = makeEvent({
       username: "ab",

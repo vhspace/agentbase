@@ -37,6 +37,9 @@ vi.mock("../../powertools.js", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+const rateLimit = vi.fn();
+vi.mock("../../ratelimit.js", () => ({ consumeRateLimit: (...args: unknown[]) => rateLimit(...args) }));
+
 const { OAuthServer, loadOAuthConfig, isAllowedRedirectUri } = await import("../server.js");
 const { loadServerKeys } = await import("../../auth/oauth.js");
 
@@ -102,6 +105,8 @@ beforeEach(() => {
   for (const e of [clients, codes, refreshTokens, users]) e.rows.clear();
   usersByName.mockReset();
   usersByName.mockResolvedValue({ data: [] });
+  rateLimit.mockReset();
+  rateLimit.mockResolvedValue({ allowed: true, count: 1, limit: 60, resetInSeconds: 100 });
 });
 
 describe("discovery", () => {
@@ -205,6 +210,34 @@ describe("authorization", () => {
     );
     expect(bad.status).toBe(400);
     expect(users.rows.size).toBe(2);
+  });
+
+  it("creates no account once the hourly connect limit is reached", async () => {
+    const { client_id } = await registerClient();
+    rateLimit.mockResolvedValue({ allowed: false, count: 61, limit: 60, resetInSeconds: 90 });
+    const res = await server.handle(
+      req("POST", "/authorize", { body: form(AUTHZ(client_id, "http://localhost:3456/callback")) }),
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers["retry-after"]).toBe("90");
+    expect(users.rows.size).toBe(0);
+    expect(codes.rows.size).toBe(0);
+  });
+
+  it("refuses new client registrations over the hourly limit", async () => {
+    rateLimit.mockResolvedValue({ allowed: false, count: 61, limit: 60, resetInSeconds: 90 });
+    const res = await server.handle(req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["https://a.example/cb"] }) }));
+    expect(res.status).toBe(429);
+    expect(clients.rows.size).toBe(0);
+  });
+
+  it("refuses a reserved name", async () => {
+    const { client_id } = await registerClient();
+    const res = await server.handle(
+      req("POST", "/authorize", { body: form({ ...AUTHZ(client_id, "http://localhost:3456/callback"), username: "agentbase" }) }),
+    );
+    expect(res.status).toBe(400);
+    expect(users.rows.size).toBe(0);
   });
 
   it("has no GitHub callback route", async () => {

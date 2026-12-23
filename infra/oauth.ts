@@ -18,7 +18,7 @@ export const oauthFn = new sst.aws.Function("OAuthServer", {
   },
   permissions: [
     {
-      actions: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query"],
+      actions: ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query"],
       resources: [table.arn, $interpolate`${table.arn}/index/*`],
     },
   ],

@@ -34,6 +34,10 @@ export const LIMITS = {
   registerPerIp: 10,
   /** Account registrations across everyone. */
   registerGlobal: 300,
+  /** OAuth client registrations, and accounts created on the connect page,
+   *  across everyone. That Lambda has no caller address it can trust. */
+  oauthRegisterGlobal: 60,
+  oauthConnectGlobal: 60,
 } as const;
 
 export interface CallerContext {

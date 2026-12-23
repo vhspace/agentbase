@@ -1,6 +1,7 @@
 import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
 import { UserEntity } from "../../lib/entities/user.js";
 import { AppError } from "../../lib/errors.js";
+import { assertProfileSize } from "../../lib/users.js";
 import type { UpdateUserInput } from "../../lib/types.js";
 
 export async function handler(
@@ -13,6 +14,7 @@ export async function handler(
   }
 
   const { input } = event.arguments;
+  assertProfileSize(input);
   const now = new Date().toISOString();
 
   const updates: Record<string, unknown> = { updatedAt: now };

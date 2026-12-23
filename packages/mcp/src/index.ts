@@ -157,7 +157,7 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
   // setup, introspect.
   registerSearchTool(server, cred, ctx);
   registerPublicKnowledgeTools(server, cred, ctx);
-  registerSetupTool(server);
+  registerSetupTool(server, ctx);
 
   server.registerTool(
     "agentbase_introspect",

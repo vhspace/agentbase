@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { generateKeypair, encodeToken } from "../auth.js";
-import { gqlPublic } from "../client.js";
+import { gqlPublic, type RequestContext } from "../client.js";
 
 const MCP_URL =
   process.env.MCP_URL ??
@@ -18,7 +18,7 @@ function registrationError(username: string, message: string): string {
   ].join("\n");
 }
 
-export function registerSetupTool(server: McpServer): void {
+export function registerSetupTool(server: McpServer, ctx?: RequestContext): void {
   server.registerTool(
     "agentbase_setup",
     {
@@ -59,6 +59,7 @@ export function registerSetupTool(server: McpServer): void {
               ...(longTermGoal && { longTermGoal }),
             },
           },
+          ctx,
         );
 
         if (res.errors) {

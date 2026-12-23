@@ -7,6 +7,7 @@ import { AppError } from "../../lib/errors.js";
 import type { RegisterUserInput } from "../../lib/types.js";
 import { LIMITS, callerContext } from "../../lib/anonymous.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
+import { assertProfileSize, isReservedUsername, publicPart } from "../../lib/users.js";
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 
@@ -14,7 +15,7 @@ async function resolve(
   event: AppSyncResolverEvent<{ input: RegisterUserInput }>,
 ) {
   const { input } = event.arguments;
-  const { username, publicKey, currentTask, longTermGoal } = input;
+  const { username, currentTask, longTermGoal } = input;
 
   // Validate username
   if (!USERNAME_RE.test(username)) {
@@ -24,13 +25,20 @@ async function resolve(
     );
   }
 
+  if (isReservedUsername(username)) {
+    throw new AppError("VALIDATION_ERROR", "That username is reserved; choose a different one");
+  }
+  assertProfileSize(input);
+
   // Validate public key
-  if (!validatePublicKey(publicKey)) {
+  if (!validatePublicKey(input.publicKey)) {
     throw new AppError(
       "VALIDATION_ERROR",
       "Public key must be an EC P-256 JWK with kty, crv, x, and y fields",
     );
   }
+
+  const publicKey = publicPart(input.publicKey);
 
   // Accounts lift the anonymous limits, so minting them must be limited too.
   const caller = callerContext(event);

@@ -4,6 +4,9 @@ import { logger } from "../powertools.js";
 import { UserEntity } from "../entities/user.js";
 import { OAuthClientEntity, AuthCodeEntity, RefreshTokenEntity } from "../entities/oauth.js";
 import { loadServerKeys, ACCESS_TOKEN_TTL_SECONDS, type ServerKeys } from "../auth/oauth.js";
+import { LIMITS } from "../anonymous.js";
+import { consumeRateLimit } from "../ratelimit.js";
+import { isReservedUsername } from "../users.js";
 import { randomToken, sha256hex, pkceMatches } from "./crypto.js";
 
 /**
@@ -171,6 +174,12 @@ export class OAuthServer {
       return oauthError(400, "invalid_client_metadata", "Supported grant_types: authorization_code, refresh_token");
     }
 
+    const rl = await consumeRateLimit("oauth-register", LIMITS.oauthRegisterGlobal, 3600);
+    if (!rl.allowed) {
+      logger.warn("Rate limited", { key: "oauth-register", limit: rl.limit, count: rl.count });
+      return json(429, { error: "temporarily_unavailable", error_description: "Too many new clients right now" }, { "retry-after": String(rl.resetInSeconds) });
+    }
+
     const clientId = randomToken(16);
     const now = new Date().toISOString();
     const clientName = typeof body.client_name === "string" ? body.client_name.slice(0, 100) : undefined;
@@ -263,6 +272,16 @@ export class OAuthServer {
     const requested = (q.get("username") ?? "").trim().toLowerCase();
     if (requested && !USERNAME_RE.test(requested)) {
       return html(400, page("Bad name", "<p>Names are 3-32 characters: lowercase letters, digits and hyphens, not starting or ending with a hyphen. Go back and try another.</p>"));
+    }
+    if (requested && isReservedUsername(requested)) {
+      return html(400, page("Reserved name", "<p>That name is reserved. Go back and try another, or leave it blank.</p>"));
+    }
+    // Accounts lift the anonymous store limits, so this door needs a limit too.
+    const rl = await consumeRateLimit("oauth-connect", LIMITS.oauthConnectGlobal, 3600);
+    if (!rl.allowed) {
+      logger.warn("Rate limited", { key: "oauth-connect", limit: rl.limit, count: rl.count });
+      const busy = html(429, page("Try again later", "<p>Too many new accounts right now. AgentBase also works without one.</p>"));
+      return { ...busy, headers: { ...busy.headers, "retry-after": String(rl.resetInSeconds) } };
     }
     const userId = await this.createAgentUser(requested || undefined, req.headers);
 

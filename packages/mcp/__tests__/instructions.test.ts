@@ -139,6 +139,16 @@ describe("agentbase_setup", () => {
     expect(text).toContain("claude mcp add --scope user");
   });
 
+  it("forwards the caller's address so each address has its own signup limit", async () => {
+    gqlPublic.mockResolvedValue({
+      data: { registerUser: { userId: "u1", username: "tester", publicKeyFingerprint: "fp" } },
+    });
+    const ctx = { clientIp: "198.51.100.7" };
+    const client = await connect(ctx);
+    await client.callTool({ name: "agentbase_setup", arguments: { username: "tester" } });
+    expect(gqlPublic.mock.lastCall?.[2]).toEqual(ctx);
+  });
+
   it("says what to do when the username is taken", async () => {
     gqlPublic.mockResolvedValue({ errors: [{ message: "Username already taken" }] });
     const client = await connect();
