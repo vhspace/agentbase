@@ -87,7 +87,7 @@ supports no authentication, OAuth, and mixed"). Submissions are a ZIP.
    is None. Leave server headers empty.
 4. Domain verification: copy the token the portal shows, then
    `AWS_PROFILE=agentbase-prd npx sst secret set OpenAIAppsChallenge <token> --stage prd`
-   and `AWS_PROFILE=agentbase-prd npx sst deploy --stage prd`. It is served at
+   and `pnpm release`. It is served at
    https://mcp.agentbase.tools/.well-known/openai-apps-challenge.
 5. Add a reviewer-accessible demo video URL in Review details. Record ChatGPT
    running the first three positive review cases from `openai-plugin/plugin.json`.

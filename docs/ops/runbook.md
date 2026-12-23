@@ -31,7 +31,7 @@ login/identity provider (owner decision, 2026-11-26).
 | --- | --- | --- | --- |
 | Commit and push | main only, no branches or PRs | owner, 2026-11-08 | small commits, tests green |
 | Scheduled run: merge its own PRs, push verified commits to main | this repo | owner, 2026-12-14, through `approve.sh` (`~/.config/operate-app/agentbase--*.settings.json`) | after CI passes; no `--admin`, `--auto`, skipped checks or force-push; only PRs the run opened |
-| Deploy to prod | `sst deploy --stage prd` | owner, continuous deploy authorized; scheduled runs since 2026-12-14 | after tests and after reading `sst diff --stage prd`; smoke after |
+| Deploy to prod | `pnpm release` | owner, continuous deploy authorized; scheduled runs since 2026-12-14 | stop where it stops; `--allow-delete` only for a deletion the change intends |
 | Scheduled runs: add first-party product events (a fixed name and details from a fixed list, such as placement, step, reason, channel or landing-page type; stored with the time, normalized path, device class and country, or counted from request lines in access logs the app already keeps) | prd | Owner (Mischa), 2026-12-22, in the operate-app manager session: yes to simple usage events on all four apps without asking each time | No new cookie, browser storage, stored identifier, link to an account, vendor (GA included), free text or user content; nothing the privacy page doesn't already describe. Those stay the owner's. See the `operate-analytics` skill |
 | Daily scheduled run | systemd user timer | owner, 2026-11-28 ("check daily with the operate app skill") | daily only, no health timer |
 | Alarm email | SNS → owner address | owner, 2026-11-28 | prod alarms only |
@@ -41,24 +41,51 @@ login/identity provider (owner decision, 2026-11-26).
 ## Stages and access
 | Stage | URL | AWS profile | Region | Deployed by |
 | --- | --- | --- | --- | --- |
-| prd | https://mcp.agentbase.tools, https://agentbase.tools | `agentbase-prd` | us-east-1 | `AWS_PROFILE=agentbase-prd npx sst deploy --stage prd` |
+| prd | https://mcp.agentbase.tools, https://agentbase.tools | `agentbase-prd` | us-east-1 | `pnpm release` |
 
 There is no dev stage in use. SST is pinned to 4.2.0; newer SST refuses to
-deploy this config. `sst deploy` can print Complete after a failure, so check
-`.sst/log/pulumi.log` for errors.
+deploy this config. `sst deploy` can print Complete after a failure;
+`pnpm release` checks its log for that.
 
 ## Path to prod
-1. On main: `pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build`
-2. Commit, `git push origin main` (CI workflow `CI` runs the same). A
-   scheduled run opens a PR from a worktree instead, squash-merges it when
-   `CI` passes, then `git pull --ff-only` in the checkout.
-3. `sst diff --stage prd`, then deploy. The diff always lists every
-   function's code zip as updated and the site builder as created; read it
-   for anything else.
-4. Smoke (below), then watch Lambda errors for 15 minutes.
+1. `pnpm check` (types, tests, MCP build; under a minute), commit, and
+   `git push origin main`. CI runs the same command. A scheduled run opens a PR
+   from a worktree instead, squash-merges it when `CI` passes, then
+   `git pull --ff-only` in the checkout.
+2. `pnpm release`. It stops at the first problem:
+   - HEAD must be a clean `origin/main` whose CI passed. It waits for CI.
+   - `pnpm check`, then the infrastructure diff. The diff always replaces
+     code zips and the site builder. Deleting or replacing a table, bucket, API
+     or distribution is refused; anything else needs `--allow-delete <name>`.
+   - It deploys, compares each function's code hash with the build, runs the
+     smoke test, and watches the alarms for 15 minutes.
 
-Rollback: revert the commit on main and redeploy. No schema migrations; the
-DynamoDB table is single-table ElectroDB and new attributes are optional.
+   `pnpm release --dry-run` stops after the diff.
+
+Rollback: `pnpm rollback` deploys the last good release again, from a temporary
+worktree, with the same guard and checks. `pnpm rollback <commit>` picks another
+commit from main. Then revert the bad commit on main, or the next release
+brings it back. The good and previous releases are git refs in this clone
+(`refs/releases/`), shared by its worktrees and never pushed.
+
+Rows and index entries from every earlier release must stay readable:
+`test/stored-data.test.ts` holds samples. New attributes are optional.
+
+## Tests
+`test/stack` runs the whole service on localhost with only AWS replaced: the MCP
+server, the authorizer and the resolvers are the real code, on the deployed
+GraphQL schema and an in-memory DynamoDB. Tests talk to it over HTTP, so they
+survive a refactor.
+
+| Changed on purpose | Then |
+| --- | --- |
+| A tool's name, description or schema | `pnpm test -u` updates `test/contract/tools.json`; bump the version in `server.json`, `packages/mcp/src/index.ts` and `packages/mcp/package.json`, and update the directory listings |
+| A GraphQL operation or field | add who may use it to `test/graphql-auth.test.ts` |
+| Search ranking or the relevance floor | `pnpm test -u` updates the table in `test/search-quality.test.ts`; check it got better |
+| The embedding model, or the text sent to it | every stored item needs a new vector, then `node test/search/record.ts` records new scores |
+
+`pnpm test:smoke` checks production and stores nothing. It counts as a crawler
+in the logs.
 
 ## Health
 | Check | Expected |

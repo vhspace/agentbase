@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.src.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "release": "node scripts/release.mjs release",
+    "rollback": "node scripts/release.mjs rollback"
   },
   "dependencies": {
     "@aws-lambda-powertools/logger": "^2.37.0",
