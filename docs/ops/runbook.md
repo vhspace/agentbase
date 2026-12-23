@@ -188,7 +188,7 @@ headers. The log recorded the real address.
 | Knowledge items, users, OAuth clients/codes | DynamoDB table `agentbase-prd-AgentbaseTableTable-nwoacfhe` | product | forever; codes and rate-limit rows TTL. Point-in-time recovery is on (35 days); no restore has been drilled |
 | Anonymous item source IP and user agent | same table | abuse cleanup | with the item |
 | Embeddings | S3 Vectors | search | with the item |
-| Request logs | CloudWatch | ops | MCP server: 90 days (owner, 2026-12-10); authorizer 30 days (SST default); OAuth server forever |
+| Request logs | CloudWatch | ops | forever for the MCP server, authorizer and OAuth server (owner, 2026-12-23; matches the privacy page) |
 
 ## Vendors and costs
 AWS only (Lambda, AppSync, DynamoDB, Bedrock embeddings, S3 Vectors,
@@ -215,10 +215,6 @@ update; that happened on 2026-12-15 and 2026-12-16.
 - ChatGPT directory: draft configured at platform.openai.com/plugins (no auth, domain verified, test cases in); needs a demo video URL, then Submit for review. Steps and text in
   `docs/ops/connectors-directory-submission.md`, needs the owner's paid Claude
   account to submit.
-- The privacy page says request logs are "retained indefinitely". MCP server
-  logs have been kept 90 days since 2026-12-10. Suggested wording: "for up to
-  90 days; sign-in server logs are kept longer". Legal text, so the owner's
-  call.
 - mcp.directory lists AgentBase as stdio/local; correction is a contact form.
 
 ## Incidents

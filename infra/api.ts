@@ -5,6 +5,7 @@ import { oauthSigningKey, oauthIssuer, internalForwardKey } from "./secrets";
 export const authorizerFn = new sst.aws.Function("Authorizer", {
   handler: "src/functions/authorizer.handler",
   link: [table],
+  logging: { retention: "forever" },
   environment: {
     POWERTOOLS_SERVICE_NAME: "agentbase",
     LOG_LEVEL: "INFO",

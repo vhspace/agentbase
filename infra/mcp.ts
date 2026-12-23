@@ -15,9 +15,7 @@ export const mcpFn = new sst.aws.Function("McpServer", {
       "zod",
     ],
   },
-  logging: {
-    retention: "3 months",
-  },
+  logging: { retention: "forever" },
   environment: {
     GRAPHQL_ENDPOINT: api.url,
     INTERNAL_FORWARD_KEY: internalForwardKey.value,

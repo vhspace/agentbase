@@ -66,6 +66,7 @@ Owner and channels).
   (df4896b).
 - 2026-12-14: README store example passes `content` as a string (a4f0aec).
 - 2026-12-10: MCP log retention 90 days (eab64c3).
+- 2026-12-23: request logs kept forever (MCP server and authorizer), per owner; matches the privacy page.
 - 2026-12-08: the scheduled daily run has the permissions it needs (auto mode).
 - 2026-12-06: MCP protocol 2026-07-28 served by the v2 server (addd305);
   subscriptions/listen declined instead of crashing (2c01809).
