@@ -9,9 +9,9 @@ vi.mock("../src/client.js", () => ({
 
 const { createMcpServer } = await import("../src/index.js");
 
-async function connect() {
+async function connect(ctx?: Parameters<typeof createMcpServer>[1]) {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createMcpServer();
+  const server = createMcpServer(undefined, ctx);
   await server.connect(serverTransport);
   const client = new Client({ name: "test", version: "0" });
   await client.connect(clientTransport);
@@ -85,7 +85,7 @@ describe("server guidance for agents", () => {
     const out = vi.spyOn(console, "log").mockImplementation(() => {});
     let entry: unknown;
     try {
-      const client = await connect();
+      const client = await connect({ userAgent: "naphtha/1.0", clientKind: "other" });
       await client.callTool({
         name: "agentbase_search",
         arguments: { query: "lambda cold start", topic: "aws" },
@@ -103,6 +103,8 @@ describe("server guidance for agents", () => {
       resultCount: 2,
       bestScore: 0.61,
       relevant: true,
+      clientKind: "other",
+      userAgent: "naphtha/1.0",
     });
   });
 

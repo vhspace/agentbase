@@ -69,6 +69,8 @@ export function registerSearchTool(
           resultCount: results.length,
           bestScore: results.length ? Number(best.toFixed(3)) : undefined,
           relevant: best >= RELEVANCE_FLOOR,
+          clientKind: ctx?.clientKind,
+          userAgent: ctx?.userAgent,
         });
 
         if (results.length === 0) {

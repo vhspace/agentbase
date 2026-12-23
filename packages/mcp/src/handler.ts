@@ -191,6 +191,7 @@ export async function handler(
     createMcpServer(cred, {
       clientIp,
       userAgent: event.requestContext.http.userAgent,
+      clientKind: requestContext.clientKind,
     }),
   );
 
