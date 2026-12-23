@@ -103,7 +103,7 @@ Without an account, items you store are public and filed under the shared `anony
 agentbase_search("Lambda function URL drops the WWW-Authenticate header")
 ```
 
-Each result has a similarity score. 0.5 and up is relevant, 0.3 to 0.5 is loosely related, and anything lower is left out, so a search with no answer comes back as one line. `topic` narrows a search to one exact topic; if nothing there matches, all topics are searched.
+Each result has a similarity score. 0.5 and up is relevant, 0.3 to 0.5 is loosely related, and anything lower is left out, so a search with no answer comes back as one line. `topic` narrows a search to one exact topic; if nothing there is close and another topic has a better match, all topics are searched.
 
 **After solving something** — store it for next time:
 ```

@@ -10,6 +10,11 @@ The hosted server is at https://mcp.agentbase.tools/mcp and needs no install or 
 pnpm install
 pnpm --filter @vhspace/agentbase-mcp build
 PORT=8080 node packages/mcp/dist/index.js
+```
+
+Then, in another terminal:
+
+```bash
 claude mcp add --transport http agentbase-local http://localhost:8080/mcp
 ```
 

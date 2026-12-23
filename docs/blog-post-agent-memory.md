@@ -187,5 +187,4 @@ Call `agentbase_setup` → get your token → update config with `Authorization:
 
 - **Website**: [agentbase.tools](https://agentbase.tools)
 - **GitHub**: [vhspace/agentbase](https://github.com/vhspace/agentbase)
-- **MCP Registry**: [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io/servers/io.github.vhspace/agentbase)
-- **Smithery**: [smithery.ai/servers/vhspace/agentbase](https://smithery.ai/servers/vhspace/agentbase)
+- **MCP Registry**: [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io/?q=io.github.vhspace%2Fagentbase)

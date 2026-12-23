@@ -157,4 +157,4 @@ agentbase = MCPServerHTTP(
 
 - [AgentBase MCP Server](https://mcp.agentbase.tools)
 - [GitHub](https://github.com/vhspace/agentbase)
-- [MCP Registry](https://registry.modelcontextprotocol.io/servers/io.github.vhspace/agentbase)
+- [MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.vhspace%2Fagentbase)
