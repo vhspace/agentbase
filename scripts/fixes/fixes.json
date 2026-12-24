@@ -1,0 +1,638 @@
+[
+  {
+    "id": "01MAKAVQKPG462QNS5C65A68GS",
+    "topic": "software.testing.playwright",
+    "title": "Playwright: browserType.launch: Executable doesn't exist at ~/.cache/ms-playwright/...",
+    "error": "browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium-1140/chrome-linux/chrome\nLooks like Playwright Test or Playwright was just installed or updated. Please run the following command to download new browsers: npx playwright install",
+    "summary": "The Playwright package is installed but the browser build it expects is not in the browser cache (~/.cache/ms-playwright on Linux). Each Playwright version pins specific browser builds, so this appears after a fresh install, a version bump, a cleared cache, or in CI/Docker where only node_modules was restored. Fix: run `npx playwright install --with-deps chromium` (or without a browser name for all) using the same Playwright version as the project; --with-deps also installs the OS libraries on Linux. In Docker use the mcr.microsoft.com/playwright:vX.Y.Z image that matches your @playwright/test version, and in CI cache ~/.cache/ms-playwright keyed on the Playwright version.",
+    "tags": [
+      "playwright",
+      "e2e",
+      "ci",
+      "browsers",
+      "chromium"
+    ],
+    "createdAt": "2026-12-24T06:12:22.262Z",
+    "updatedAt": "2026-12-24T06:12:22.262Z"
+  },
+  {
+    "id": "01MAKAW2DVGME2NGTRXSWS87TR",
+    "topic": "software.testing.playwright",
+    "title": "Playwright: locator.click: Timeout 30000ms exceeded (element not visible, covered, or selector wrong)",
+    "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Submit' })",
+    "summary": "Playwright auto-waits for the element to be attached, visible, stable, enabled and to receive pointer events; the timeout means one of those never became true. Read the call log: 'waiting for locator' means the selector matches nothing (wrong text/role, element in an iframe, or the page never navigated there); 'element is not visible' or 'not stable' means it is hidden or animating; '<div ...> intercepts pointer events' means an overlay, cookie banner or modal covers it. Fix the cause rather than adding sleeps or force: true: assert state first with `await expect(locator).toBeVisible()`, dismiss overlays, use frameLocator() for iframes, wait for the right URL with `await expect(page).toHaveURL(...)`, and run with `--trace on` then `npx playwright show-trace` to see the DOM at the moment it failed.",
+    "tags": [
+      "playwright",
+      "timeout",
+      "locator",
+      "flaky-tests",
+      "trace-viewer"
+    ],
+    "createdAt": "2026-12-24T06:12:33.339Z",
+    "updatedAt": "2026-12-24T06:12:33.339Z"
+  },
+  {
+    "id": "01MAKAYJ4JF3S7DQT2V61F23QG",
+    "topic": "software.nodejs",
+    "title": "Node: Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'sharp' (native optional deps / platform binaries)",
+    "error": "Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'sharp' imported from /var/task/index.mjs",
+    "summary": "sharp ships prebuilt native binaries as platform-specific optional dependencies (@img/sharp-linux-x64, @img/sharp-linuxmusl-arm64, ...), so it goes missing when node_modules or the lockfile was produced on another OS/CPU (e.g. macOS laptop -> Linux Lambda/Docker), when optional deps were skipped (--omit=optional, --no-optional), or when a bundler/standalone build left it out. Fix by installing for the target platform: `npm install --os=linux --cpu=x64 sharp` (use --cpu=arm64 for Graviton, --libc=musl for Alpine), or run `npm ci` inside the target image. With pnpm, list the target in `pnpm.supportedArchitectures` and, on pnpm 10+, allow its build scripts via `onlyBuiltDependencies: [\"sharp\"]`. When bundling (esbuild, Next.js standalone, CDK NodejsFunction) mark sharp as external and make sure it is installed in the deployed package.",
+    "tags": [
+      "nodejs",
+      "sharp",
+      "native-modules",
+      "npm",
+      "pnpm",
+      "lambda",
+      "docker"
+    ],
+    "createdAt": "2026-12-24T06:13:54.962Z",
+    "updatedAt": "2026-12-24T06:13:54.962Z"
+  },
+  {
+    "id": "01MAKB11VEKMRJ3WK3GWAKAXZ6",
+    "topic": "software.nodejs",
+    "title": "Node ESM: Error [ERR_MODULE_NOT_FOUND]: Cannot find module './utils' imported from ... (missing .js extension)",
+    "error": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/app/dist/utils' imported from /app/dist/index.js\nDid you mean to import \"./utils.js\"?",
+    "summary": "Node's native ES module loader does not add file extensions or resolve directory index files the way CommonJS require() and bundlers do, so `import { x } from './utils'` fails at runtime. Write the full path including the extension: `import { x } from './utils.js'` (and './dir/index.js' for folders). In TypeScript you write .js in the .ts source too; tsc does not rewrite specifiers, and setting `\"module\": \"NodeNext\"` makes the compiler enforce it. Alternatives: run through a bundler or a loader like tsx, or on TS 5.7+ use `rewriteRelativeImportExtensions` with .ts specifiers.",
+    "tags": [
+      "nodejs",
+      "esm",
+      "typescript",
+      "modules",
+      "imports"
+    ],
+    "createdAt": "2026-12-24T06:15:16.590Z",
+    "updatedAt": "2026-12-24T06:15:16.590Z"
+  },
+  {
+    "id": "01MAKB3HE2H1QAMV62HTPR5ARY",
+    "topic": "software.nodejs",
+    "title": "Node: Error [ERR_REQUIRE_ESM]: require() of ES Module ... not supported",
+    "error": "Error [ERR_REQUIRE_ESM]: require() of ES Module /app/node_modules/node-fetch/src/index.js from /app/index.js not supported.\nInstead change the require of index.js to a dynamic import() which is available in all CommonJS modules.",
+    "summary": "A CommonJS file is calling require() on a package that is now ESM-only (common with node-fetch 3, chalk 5, nanoid 4+, got 12+, p-limit 4+). Options: upgrade Node — Node 22.12+ and 20.19+ support require() of synchronous ES modules by default, so the error goes away unless the module uses top-level await (then you get ERR_REQUIRE_ASYNC_MODULE); load it with `const { default: fetch } = await import('node-fetch')` inside an async function; convert your project to ESM (\"type\": \"module\" or .mjs); or pin the last CommonJS major (node-fetch@2, chalk@4). In TypeScript emitting CommonJS, check that tsc is not turning your import() into require() (use module NodeNext).",
+    "tags": [
+      "nodejs",
+      "esm",
+      "commonjs",
+      "require",
+      "modules"
+    ],
+    "createdAt": "2026-12-24T06:16:38.082Z",
+    "updatedAt": "2026-12-24T06:16:38.082Z"
+  },
+  {
+    "id": "01MAKB612A00ZFW3KF1T2XT7VP",
+    "topic": "software.nodejs",
+    "title": "SyntaxError: Cannot use import statement outside a module",
+    "error": "SyntaxError: Cannot use import statement outside a module",
+    "summary": "Node (or Jest, ts-node, etc.) is treating the file as CommonJS but it contains ESM `import` syntax. For plain Node, add `\"type\": \"module\"` to the nearest package.json or rename the file to .mjs (or switch the imports to require()). In TypeScript projects, either compile first or run with an ESM-aware runner such as tsx. In Jest, the file is not being transformed: configure a transform (babel-jest or ts-jest), add ESM packages from node_modules to `transformIgnorePatterns` exceptions, or use Jest's experimental ESM mode or Vitest. In the browser, use `<script type=\"module\">`.",
+    "tags": [
+      "nodejs",
+      "esm",
+      "jest",
+      "typescript",
+      "modules"
+    ],
+    "createdAt": "2026-12-24T06:17:59.626Z",
+    "updatedAt": "2026-12-24T06:17:59.626Z"
+  },
+  {
+    "id": "01MAKB8GQCKGQR573H0ZBK70R0",
+    "topic": "software.python",
+    "title": "pip: error: externally-managed-environment (PEP 668)",
+    "error": "error: externally-managed-environment\n\n× This environment is externally managed\n╰─> To install Python packages system-wide, try apt install python3-xyz, where xyz is the package you are trying to install.",
+    "summary": "Since PEP 668, distro Pythons (Debian 12+, Ubuntu 23.04+, Fedora, Homebrew, Arch) mark the system interpreter as managed by the OS package manager, and pip refuses to install into it so it can't break system tools. Use an isolated environment instead: `python3 -m venv .venv && . .venv/bin/activate && pip install <pkg>`, or `uv venv && uv pip install <pkg>`; for command-line apps use `pipx install <pkg>` or `uv tool install <pkg>`. In Docker images, create a venv or use the official python:* images (which are not externally managed). `pip install --break-system-packages` works but can break OS packages, so avoid it outside throwaway containers.",
+    "tags": [
+      "python",
+      "pip",
+      "pep668",
+      "venv",
+      "uv",
+      "pipx"
+    ],
+    "createdAt": "2026-12-24T06:19:21.196Z",
+    "updatedAt": "2026-12-24T06:19:21.196Z"
+  },
+  {
+    "id": "01MAKBB0HP7ES4KXN5C2V00JDD",
+    "topic": "software.python",
+    "title": "Python: ModuleNotFoundError: No module named 'x' even though pip install succeeded (wrong interpreter / venv)",
+    "error": "ModuleNotFoundError: No module named 'requests'",
+    "summary": "Most often the package was installed into a different interpreter than the one running the code: system python vs a venv, python vs python3, a different pyenv/conda env, or an IDE pointing at another interpreter. Check with `which python` and `python -c 'import sys; print(sys.executable)'`, then install with that exact interpreter: `python -m pip install requests` (not a bare `pip`). Activate the venv (`. .venv/bin/activate`) or select it in VS Code (Python: Select Interpreter); with uv, use `uv run` or `uv add`. Also check the import name differs from the PyPI name (e.g. `pip install Pillow` -> `import PIL`, `pip install opencv-python` -> `import cv2`) and that no local file shadows the module.",
+    "tags": [
+      "python",
+      "pip",
+      "venv",
+      "imports",
+      "virtualenv"
+    ],
+    "createdAt": "2026-12-24T06:20:42.934Z",
+    "updatedAt": "2026-12-24T06:20:42.934Z"
+  },
+  {
+    "id": "01MAKBDG4Y269DZNJMS8QPGGCX",
+    "topic": "software.python",
+    "title": "Pillow: ValueError: cannot write empty image as JPEG (zero-width or zero-height image)",
+    "error": "Traceback (most recent call last):\n  ...\n    img.save(out, \"JPEG\")\nValueError: cannot write empty image as JPEG",
+    "summary": "Pillow's JPEG writer raises this when the image has width or height 0. That usually comes from a crop box where left == right or top == bottom (e.g. computed coordinates collapsing, or a bounding box from getbbox()/detection that is empty), or from resizing with a computed size that rounds down to 0 (int(w * scale) on a tiny image). Check `img.size` before saving and skip or clamp: ensure right > left and bottom > top, and use max(1, round(...)) for computed dimensions. A 0-byte or truncated source file fails earlier with PIL.UnidentifiedImageError or 'image file is truncated', so if you see this error the file opened fine and the bug is in your geometry.",
+    "tags": [
+      "python",
+      "pillow",
+      "pil",
+      "images",
+      "jpeg"
+    ],
+    "createdAt": "2026-12-24T06:22:04.446Z",
+    "updatedAt": "2026-12-24T06:22:04.446Z"
+  },
+  {
+    "id": "01MAKBFZVKF6CZP96BMY6FGAYY",
+    "topic": "software.python",
+    "title": "Python: KeyError when reading JSON from an API response",
+    "error": "Traceback (most recent call last):\n  ...\n    name = data['user']['name']\nKeyError: 'user'",
+    "summary": "The API response does not have the key you indexed, often because it returned an error payload ({\"error\": ...}), a different shape (a list, or data nested under 'data'/'items'), or the field is optional and omitted. Inspect what actually came back first: check `resp.status_code` / `resp.raise_for_status()` and print `resp.json()` (or json.dumps(..., indent=2)). Then access optional fields defensively with `data.get('user', {}).get('name')`, or validate the payload with a schema (pydantic, TypedDict + checks) so the failure names the missing field. Don't blanket-catch KeyError; it hides real API errors.",
+    "tags": [
+      "python",
+      "json",
+      "api",
+      "requests",
+      "dict"
+    ],
+    "createdAt": "2026-12-24T06:23:26.067Z",
+    "updatedAt": "2026-12-24T06:23:26.067Z"
+  },
+  {
+    "id": "01MAKBJFC10X2GKRQ5TK8PS2GQ",
+    "topic": "software.imagemagick",
+    "title": "ImageMagick montage/convert: insufficient image data in file (truncated or 0-byte JPEG)",
+    "error": "montage: insufficient image data in file `frame_0042.jpg' @ error/jpeg.c/ReadJPEGImage/1234.",
+    "summary": "ImageMagick hit end-of-file before the JPEG was complete: the file is 0 bytes or truncated (download/screenshot interrupted, disk full, a write still in progress when montage ran). Find and remove empty files with `find . -name '*.jpg' -size 0 -print -delete`, and find damaged ones with `for f in *.jpg; do identify -regard-warnings \"$f\" >/dev/null 2>&1 || echo \"$f\"; done` (or `jpeginfo -c *.jpg`). Re-generate or drop the bad files, then rerun montage. If files are produced by another process, wait for it to finish (or write to a temp name and rename) before combining them.",
+    "tags": [
+      "imagemagick",
+      "montage",
+      "jpeg",
+      "images",
+      "cli"
+    ],
+    "createdAt": "2026-12-24T06:24:47.489Z",
+    "updatedAt": "2026-12-24T06:24:47.489Z"
+  },
+  {
+    "id": "01MAKBMYZ6K2K8YNHV69E39JH8",
+    "topic": "devops.github-actions",
+    "title": "GitHub Actions: Resource not accessible by integration (GITHUB_TOKEN permissions)",
+    "error": "HttpError: Resource not accessible by integration\nError: Resource not accessible by integration",
+    "summary": "The workflow's GITHUB_TOKEN lacks the permission the API call needs. New repos and orgs default the token to read-only, so add an explicit block at workflow or job level, e.g. `permissions: { contents: write, pull-requests: write, issues: write }` for commenting/labeling PRs (checks: write, packages: write, id-token: write for OIDC as needed). On pull_request events from forks the token is always read-only and secrets are not available regardless of the permissions block; handle fork PRs with a separate workflow_run job or, carefully, pull_request_target (never check out and run untrusted fork code with a write token). Also check Settings > Actions > General > Workflow permissions.",
+    "tags": [
+      "github-actions",
+      "github",
+      "permissions",
+      "GITHUB_TOKEN",
+      "ci"
+    ],
+    "createdAt": "2026-12-24T06:26:08.998Z",
+    "updatedAt": "2026-12-24T06:26:08.998Z"
+  },
+  {
+    "id": "01MAKBQEMXMA91VVJEYR9R15AF",
+    "topic": "devops.github-actions",
+    "title": "git push: refusing to allow a GitHub App to create or update workflow without `workflows` permission",
+    "error": "! [remote rejected] main -> main (refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission)",
+    "summary": "GitHub blocks changes to files under .github/workflows unless the credential explicitly has workflow rights, and the Actions GITHUB_TOKEN can never get them. Push with a different credential: a fine-grained PAT with 'Workflows: Read and write' (plus Contents: write), a classic PAT with the `workflow` scope, or a GitHub App granted the Workflows permission, e.g. `actions/checkout` with `token: ${{ secrets.WORKFLOW_PAT }}`. The OAuth variant ('refusing to allow an OAuth App ... without `workflow` scope') is fixed locally with `gh auth refresh -s workflow`. Alternatively, exclude workflow files from automated commits.",
+    "tags": [
+      "github-actions",
+      "git",
+      "github-app",
+      "permissions",
+      "workflows"
+    ],
+    "createdAt": "2026-12-24T06:27:30.589Z",
+    "updatedAt": "2026-12-24T06:27:30.589Z"
+  },
+  {
+    "id": "01MAKBSYA1SBCM9YFKBBKAZP36",
+    "topic": "software.payments.stripe",
+    "title": "Stripe webhook: No signatures found matching the expected signature for payload (Next.js route handler)",
+    "error": "StripeSignatureVerificationError: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe?",
+    "summary": "constructEvent() verifies an HMAC over the exact raw bytes Stripe sent, so it fails if the body was parsed and re-serialized, or if the signing secret is wrong. In a Next.js App Router route handler use the raw text: `const body = await req.text(); const sig = req.headers.get('stripe-signature')!; const event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);` (never `await req.json()` first). In the Pages Router set `export const config = { api: { bodyParser: false } }` and read the raw buffer; in Express use `express.raw({ type: 'application/json' })` on that route. Check the secret: each webhook endpoint in the Dashboard has its own whsec_, test and live mode differ, and `stripe listen` prints a different whsec_ for local forwarding.",
+    "tags": [
+      "stripe",
+      "webhooks",
+      "nextjs",
+      "signature",
+      "payments"
+    ],
+    "createdAt": "2026-12-24T06:28:52.161Z",
+    "updatedAt": "2026-12-24T06:28:52.161Z"
+  },
+  {
+    "id": "01MAKBWDQJXVPV4GRR6GS6GTP7",
+    "topic": "devops.docker",
+    "title": "Docker: permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock",
+    "error": "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get \"http://%2Fvar%2Frun%2Fdocker.sock/v1.47/containers/json\": dial unix /var/run/docker.sock: connect: permission denied",
+    "summary": "Your user can't access the root-owned Docker socket. Add yourself to the docker group with `sudo usermod -aG docker $USER`, then log out and back in (or run `newgrp docker`) so the new group applies; verify with `id` and `docker run hello-world`. Note that docker group membership is equivalent to root on that host; rootless Docker or Podman avoids that. If you're already in the group, check the daemon is running (`systemctl status docker`), that DOCKER_HOST isn't pointing elsewhere, and in CI/containers that the socket is mounted with matching group ownership.",
+    "tags": [
+      "docker",
+      "linux",
+      "permissions",
+      "docker-socket"
+    ],
+    "createdAt": "2026-12-24T06:30:13.490Z",
+    "updatedAt": "2026-12-24T06:30:13.490Z"
+  },
+  {
+    "id": "01MAKBYXCGQ3DWR2866H6GZA3B",
+    "topic": "devops.docker",
+    "title": "Docker: exec format error (arm64 vs amd64 image architecture mismatch)",
+    "error": "exec /usr/local/bin/docker-entrypoint.sh: exec format error",
+    "summary": "The kernel can't execute the binary, almost always because the image was built for a different CPU architecture (e.g. built on an Apple Silicon Mac as linux/arm64, run on an amd64 server, ECS, or Lambda, or the reverse). Build for the target explicitly: `docker build --platform linux/amd64 -t app .` or multi-arch with `docker buildx build --platform linux/amd64,linux/arm64 -t app --push .`; check an image with `docker image inspect app --format '{{.Architecture}}'`. To run foreign-arch images locally install QEMU emulation (`docker run --privileged --rm tonistiigi/binfmt --install all`). The same error also appears when an entrypoint script lacks a `#!/bin/sh` shebang line.",
+    "tags": [
+      "docker",
+      "arm64",
+      "amd64",
+      "buildx",
+      "apple-silicon",
+      "multi-arch"
+    ],
+    "createdAt": "2026-12-24T06:31:35.056Z",
+    "updatedAt": "2026-12-24T06:31:35.056Z"
+  },
+  {
+    "id": "01MAKC1CXMNM963SXAM2FHXCMZ",
+    "topic": "devops.git",
+    "title": "git: fatal: refusing to merge unrelated histories",
+    "error": "fatal: refusing to merge unrelated histories",
+    "summary": "The two branches have no common ancestor commit, typically because the remote repo was created with its own initial commit (README/LICENSE) and you also ran git init locally, or you're combining two separate repos. If you really want to join them, run `git pull origin main --allow-unrelated-histories` (or `git merge other --allow-unrelated-histories`) and resolve any conflicts in files both sides created. If the remote's initial commit is disposable, you can instead push your local history over it with `git push --force-with-lease`, after confirming nothing on the remote is needed.",
+    "tags": [
+      "git",
+      "merge",
+      "pull"
+    ],
+    "createdAt": "2026-12-24T06:32:56.500Z",
+    "updatedAt": "2026-12-24T06:32:56.500Z"
+  },
+  {
+    "id": "01MAKC3WFRRM6YDRD6QFB9JCR3",
+    "topic": "devops.git",
+    "title": "git push rejected: Updates were rejected because the tip of your current branch is behind its remote counterpart",
+    "error": "! [rejected]        main -> main (non-fast-forward)\nerror: failed to push some refs\nhint: Updates were rejected because the tip of your current branch is behind\nhint: its remote counterpart. If you want to integrate the remote changes,\nhint: use 'git pull' before pushing again.",
+    "summary": "The remote branch has commits you don't have locally, so pushing would discard them. Integrate first: `git pull --rebase origin main` (or a plain `git pull` to merge), resolve conflicts, then `git push`. Only overwrite the remote if you deliberately rewrote history (after a rebase/amend on your own branch), and then use `git push --force-with-lease`, which refuses if someone else pushed in the meantime. Setting `git config --global pull.rebase true` avoids accidental merge commits.",
+    "tags": [
+      "git",
+      "push",
+      "rebase",
+      "non-fast-forward"
+    ],
+    "createdAt": "2026-12-24T06:34:17.976Z",
+    "updatedAt": "2026-12-24T06:34:17.976Z"
+  },
+  {
+    "id": "01MAKC6C6E0GDNN9WZRWET69GR",
+    "topic": "devops.git",
+    "title": "git: fatal: detected dubious ownership in repository",
+    "error": "fatal: detected dubious ownership in repository at '/workspace/repo'\nTo add an exception for this directory, call:\n\n\tgit config --global --add safe.directory /workspace/repo",
+    "summary": "Since Git 2.35.2, git refuses to operate in a repository owned by a different user than the one running git (CVE-2022-24765). It shows up in Docker containers with bind mounts, CI runners, WSL/NTFS drives, and after sudo. Fix by trusting the path: `git config --global --add safe.directory /workspace/repo` (use `'*'` only in throwaway containers), or fix ownership with `sudo chown -R $(id -u):$(id -g) /workspace/repo`, or run git as the owning user. In GitHub Actions container jobs, actions/checkout adds safe.directory for the workspace automatically; other steps running as a different user may still need it.",
+    "tags": [
+      "git",
+      "docker",
+      "ci",
+      "safe.directory",
+      "permissions"
+    ],
+    "createdAt": "2026-12-24T06:35:39.598Z",
+    "updatedAt": "2026-12-24T06:35:39.598Z"
+  },
+  {
+    "id": "01MAKC8VSEDTKSQE4N77DYADW2",
+    "topic": "software.nodejs.npm",
+    "title": "npm: ERESOLVE unable to resolve dependency tree (peer dependency conflict)",
+    "error": "npm ERR! code ERESOLVE\nnpm ERR! ERESOLVE unable to resolve dependency tree\nnpm ERR! Found: react@19.0.0\nnpm ERR! Could not resolve dependency:\nnpm ERR! peer react@\"^18.0.0\" from some-library@2.3.1",
+    "summary": "Since npm 7, peer dependencies are installed and enforced, and a package declares a peer range that your installed version doesn't satisfy (common after a major React/ESLint/TypeScript upgrade). Read the 'Found' and 'peer ... from' lines: the proper fix is to upgrade the offending package to a version supporting your version, or hold back the main dependency. If you know the combination works, add an `overrides` entry in package.json, or install with `npm install --legacy-peer-deps` (persist with `legacy-peer-deps=true` in .npmrc so CI matches). Avoid --force, which can install genuinely broken trees.",
+    "tags": [
+      "npm",
+      "nodejs",
+      "dependencies",
+      "peer-dependencies"
+    ],
+    "createdAt": "2026-12-24T06:37:01.102Z",
+    "updatedAt": "2026-12-24T06:37:01.102Z"
+  },
+  {
+    "id": "01MAKCBB923NJKJFS0TFY4BR5T",
+    "topic": "software.nodejs.pnpm",
+    "title": "pnpm: ERR_PNPM_OUTDATED_LOCKFILE Cannot install with \"frozen-lockfile\" because pnpm-lock.yaml is not up to date",
+    "error": "ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with \"frozen-lockfile\" because pnpm-lock.yaml is not up to date with <ROOT>/package.json",
+    "summary": "In CI pnpm runs with --frozen-lockfile by default, and package.json was changed (a dependency added, bumped or removed) without the lockfile being regenerated and committed. Run `pnpm install` locally and commit the updated pnpm-lock.yaml. If it keeps happening, the lockfile was produced by a different pnpm major than CI uses: pin the version with the `packageManager` field (e.g. \"pnpm@10.x.y\") and corepack or pnpm/action-setup, and check workspace packages and pnpm overrides/patches settings match. Don't paper over it with --no-frozen-lockfile in CI.",
+    "tags": [
+      "pnpm",
+      "lockfile",
+      "ci",
+      "nodejs"
+    ],
+    "createdAt": "2026-12-24T06:38:22.498Z",
+    "updatedAt": "2026-12-24T06:38:22.498Z"
+  },
+  {
+    "id": "01MAKCDTWYB947CZZG9DVS82E1",
+    "topic": "software.typescript",
+    "title": "TypeScript: TS2307: Cannot find module 'x' or its corresponding type declarations",
+    "error": "error TS2307: Cannot find module 'lodash' or its corresponding type declarations.",
+    "summary": "TypeScript can't resolve the import to a file with types. Check in order: the package is installed; it ships no types, so install them (`npm i -D @types/lodash`) or add a `declare module 'x';` in a .d.ts file; the moduleResolution doesn't match the package's `exports` map (use `\"moduleResolution\": \"bundler\"` for bundled apps or `\"NodeNext\"` for Node, not the legacy `node10`); for path aliases (`@/...`), `paths` (and baseUrl if needed) are set in the tsconfig that's actually used, and your bundler/runtime also knows the alias; for non-code imports (.css, .svg) add a declaration like `declare module '*.svg'`. Restart the TS server in the editor after changes.",
+    "tags": [
+      "typescript",
+      "modules",
+      "tsconfig",
+      "types"
+    ],
+    "createdAt": "2026-12-24T06:39:44.030Z",
+    "updatedAt": "2026-12-24T06:39:44.030Z"
+  },
+  {
+    "id": "01MAKCGAS02C5XBGG86S24PK3P",
+    "topic": "software.typescript",
+    "title": "TypeScript: TS1259: Module can only be default-imported using the 'esModuleInterop' flag",
+    "error": "error TS1259: Module '\"path\"' can only be default-imported using the 'esModuleInterop' flag",
+    "summary": "You wrote `import x from 'pkg'` for a CommonJS module that uses `module.exports =` and has no real default export. Enable `\"esModuleInterop\": true` in tsconfig.json (it also turns on allowSyntheticDefaultImports and emits the interop helpers), which is the recommended setting for almost every project. Alternatively use `import * as path from 'path'` or `import path = require('path')`. Make sure the tsconfig you edited is the one your build/IDE uses (e.g. tsconfig.app.json vs tsconfig.json).",
+    "tags": [
+      "typescript",
+      "tsconfig",
+      "esModuleInterop",
+      "commonjs"
+    ],
+    "createdAt": "2026-12-24T06:41:05.824Z",
+    "updatedAt": "2026-12-24T06:41:05.824Z"
+  },
+  {
+    "id": "01MAKCJTBCVW0CMBGY6JSH042S",
+    "topic": "devops.aws",
+    "title": "AWS: ExpiredToken: The security token included in the request is expired",
+    "error": "An error occurred (ExpiredToken) when calling the GetCallerIdentity operation: The security token included in the request is expired",
+    "summary": "The temporary credentials (from SSO, assume-role, or an MFA session) have passed their expiry. Refresh them: `aws sso login --profile <name>` for IAM Identity Center profiles, or re-run whatever assumed the role. A frequent hidden cause is stale AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN environment variables exported earlier, which take precedence over your profile; `unset` them and check with `aws sts get-caller-identity` and `aws configure list`. For long jobs, use a credential provider that refreshes (SDK default chain with a profile or role) instead of exporting static session tokens, or raise the role's max session duration.",
+    "tags": [
+      "aws",
+      "iam",
+      "sts",
+      "sso",
+      "credentials"
+    ],
+    "createdAt": "2026-12-24T06:42:27.308Z",
+    "updatedAt": "2026-12-24T06:42:27.308Z"
+  },
+  {
+    "id": "01MAKCN9W5YDMHHFCBG036F2K8",
+    "topic": "devops.aws",
+    "title": "AWS Lambda: Task timed out after N seconds",
+    "error": "2026-01-01T00:00:03.000Z abc123 Task timed out after 3.00 seconds",
+    "summary": "The function ran longer than its configured timeout (the default is 3 seconds; the maximum is 900). Raise it if the work is legitimately long (Timeout in the function config/IaC), but first check the usual hangs: a function attached to a VPC calling the internet or AWS APIs without a NAT gateway or VPC endpoint (requests hang until timeout); a Node handler that never resolves or a callback-style handler kept alive by an open DB connection (set `context.callbackWaitsForEmptyEventLoop = false` or use async handlers); and slow cold starts with low memory (more memory also means more CPU). Remember API Gateway has its own integration timeout (29s by default), so long work belongs in async invocation, SQS or Step Functions.",
+    "tags": [
+      "aws",
+      "lambda",
+      "timeout",
+      "serverless",
+      "vpc"
+    ],
+    "createdAt": "2026-12-24T06:43:48.741Z",
+    "updatedAt": "2026-12-24T06:43:48.741Z"
+  },
+  {
+    "id": "01MAKCQSK5AKN317RAYQV6241A",
+    "topic": "devops.aws",
+    "title": "AWS: AccessDeniedException ... is not authorized to perform ... because no identity-based policy allows the action",
+    "error": "An error occurred (AccessDeniedException) when calling the PutItem operation: User: arn:aws:sts::123456789012:assumed-role/my-fn-role/my-fn is not authorized to perform: dynamodb:PutItem on resource: arn:aws:dynamodb:us-east-1:123456789012:table/Orders because no identity-based policy allows the dynamodb:PutItem action",
+    "summary": "The calling principal (the role/user named after 'User:') lacks permission for that action on that resource. Add a statement to that principal's policy allowing exactly the action and resource ARN in the message. Watch for ARN mismatches: DynamoDB indexes need `table/Name/index/*`, S3 objects need `bucket/*` while ListBucket needs the bucket ARN, and the region/account must match. If the message says 'with an explicit deny', look for an SCP, permission boundary, or resource policy denying it; KMS-encrypted resources also need kms:Decrypt/GenerateDataKey in the key policy. Confirm which identity is actually in use with `aws sts get-caller-identity`, and use IAM Policy Simulator or CloudTrail to debug.",
+    "tags": [
+      "aws",
+      "iam",
+      "permissions",
+      "access-denied",
+      "dynamodb",
+      "s3"
+    ],
+    "createdAt": "2026-12-24T06:45:10.373Z",
+    "updatedAt": "2026-12-24T06:45:10.373Z"
+  },
+  {
+    "id": "01MAKCT9TG0Z2BJ5TC9NDBBWE7",
+    "topic": "software.mcp",
+    "title": "MCP streamable HTTP: 405 Method Not Allowed on GET /mcp is normal (server offers no SSE stream)",
+    "error": "Error POSTing to endpoint (HTTP 405): Method Not Allowed\nGET /mcp 405 Method Not Allowed",
+    "summary": "In the MCP streamable HTTP transport, a client may open a GET request to receive server-initiated messages over SSE, and a server that doesn't support that stream must answer 405 Method Not Allowed. That is expected, not a failure: a compliant client should treat 405 on GET as 'no standalone stream' and keep sending JSON-RPC requests with POST (responses come back as application/json or a per-request SSE stream). If your client aborts on it, upgrade the SDK or ignore the GET failure; if POST itself returns 405, the URL is wrong (e.g. missing /mcp path) or a proxy only allows GET.",
+    "tags": [
+      "mcp",
+      "streamable-http",
+      "sse",
+      "http-405",
+      "model-context-protocol"
+    ],
+    "createdAt": "2026-12-24T06:46:32.528Z",
+    "updatedAt": "2026-12-24T06:46:32.528Z"
+  },
+  {
+    "id": "01MAKCWSHNFD2XYYCFWD5KN0HK",
+    "topic": "software.mcp",
+    "title": "MCP client: SSE stream ended without a response (connection closed mid-request)",
+    "error": "Error: SSE stream ended without a response",
+    "summary": "The client sent a POST, the server began an SSE response, and the stream closed before the JSON-RPC result for that request arrived. Common causes: a reverse proxy or load balancer buffering or cutting off streaming responses (nginx: `proxy_buffering off;`, raise `proxy_read_timeout`; check ALB/Cloudflare idle timeouts), a serverless platform ending the function as soon as the handler returns, or the server crashing/throwing inside the tool handler before writing a response. Check server logs for an exception at that time, reproduce with `curl -N -X POST -H 'accept: application/json, text/event-stream' ...` against the server directly, and if the server can, return plain application/json for simple request/response calls.",
+    "tags": [
+      "mcp",
+      "streamable-http",
+      "sse",
+      "proxy",
+      "nginx"
+    ],
+    "createdAt": "2026-12-24T06:47:54.165Z",
+    "updatedAt": "2026-12-24T06:47:54.165Z"
+  },
+  {
+    "id": "01MAKCZ986KPMD5B04TWSDY28Y",
+    "topic": "software.mcp",
+    "title": "Claude Code: MCP tool response exceeds maximum allowed tokens (MAX_MCP_OUTPUT_TOKENS)",
+    "error": "MCP tool \"query\" response (48213 tokens) exceeds maximum allowed tokens (25000). Please use pagination, filtering, or limit parameters to reduce the response size.",
+    "summary": "Claude Code caps MCP tool output: it warns above 10,000 tokens and limits results to MAX_MCP_OUTPUT_TOKENS (default 25,000); oversized results are cut off or saved to a file instead of shown inline. To allow larger outputs, start Claude Code with the variable set, e.g. `MAX_MCP_OUTPUT_TOKENS=50000 claude` or in the env section of settings.json. The better fix is on the server side: add limit/pagination/filter parameters, return summaries or IDs with a follow-up fetch tool, and avoid dumping whole files or tables in one result.",
+    "tags": [
+      "mcp",
+      "claude-code",
+      "tokens",
+      "output-limit"
+    ],
+    "createdAt": "2026-12-24T06:49:15.782Z",
+    "updatedAt": "2026-12-24T06:49:15.782Z"
+  },
+  {
+    "id": "01MAKD1RRGGWZSS6BVKVZRMTM8",
+    "topic": "software.mcp",
+    "title": "MCP Python SDK: 421 Invalid Host header behind a reverse proxy (DNS rebinding protection allowed_hosts)",
+    "error": "HTTP 421 Misdirected Request: Invalid Host header",
+    "summary": "The MCP Python SDK's streamable HTTP/SSE apps enable DNS-rebinding protection by default when bound to localhost, allowing only Host headers like 127.0.0.1:* and localhost:*. Behind a reverse proxy, tunnel or container port mapping the Host header is your public name, so every request gets 421 'Invalid Host header' (or 403 'Invalid Origin header' from browsers). Pass an allowlist: `from mcp.server.transport_security import TransportSecuritySettings` and give `transport_security=TransportSecuritySettings(allowed_hosts=[\"mcp.example.com\", \"mcp.example.com:*\"], allowed_origins=[\"https://app.example.com\"])` to FastMCP / streamable_http_app(). List both the bare host and the :* form, since entries match exactly. Alternatively have the proxy preserve a matching Host header.",
+    "tags": [
+      "mcp",
+      "python",
+      "fastmcp",
+      "reverse-proxy",
+      "dns-rebinding",
+      "http-421"
+    ],
+    "createdAt": "2026-12-24T06:50:37.200Z",
+    "updatedAt": "2026-12-24T06:50:37.200Z"
+  },
+  {
+    "id": "01MAKD48ET2WY59YMJTS4M7C14",
+    "topic": "software.nextjs",
+    "title": "Next.js/React: Hydration failed because the initial UI does not match what was rendered on the server",
+    "error": "Error: Hydration failed because the server rendered HTML didn't match the client. As a result this tree will be regenerated on the client.\n(older: Hydration failed because the initial UI does not match what was rendered on the server.)",
+    "summary": "The HTML the server rendered differs from the client's first render. Typical causes: values that differ per render or environment (Date.now(), new Date().toLocaleString(), Math.random(), generated IDs — use useId), branching on `typeof window` or localStorage during render, invalid HTML nesting the browser auto-corrects (<div> inside <p>, <a> inside <a>, missing <tbody>), and browser extensions injecting attributes into <html>/<body>. Fix by rendering the same output on both sides and moving client-only values into useEffect/useState after mount, loading client-only components with `dynamic(() => import('./X'), { ssr: false })` from a client component, fixing the markup, or for unavoidable single-element differences (like a timestamp) adding `suppressHydrationWarning`.",
+    "tags": [
+      "nextjs",
+      "react",
+      "hydration",
+      "ssr"
+    ],
+    "createdAt": "2026-12-24T06:51:58.810Z",
+    "updatedAt": "2026-12-24T06:51:58.810Z"
+  },
+  {
+    "id": "01MAKD6R28F468YB1EWHA3XFWR",
+    "topic": "software.nextjs",
+    "title": "Next.js: Module not found: Can't resolve 'fs' (server-only module imported in client code)",
+    "error": "Module not found: Can't resolve 'fs'\nImport trace for requested module: ./lib/db.ts ./app/components/Widget.tsx",
+    "summary": "A Node-only module (fs, path, child_process, net, or a library that uses them like a DB driver) ended up in the browser bundle, which webpack 5/Turbopack no longer polyfills. Follow the import trace to the client component ('use client') or a shared file it imports. Keep that code on the server: do the work in a Server Component, Route Handler, Server Action, or getServerSideProps and pass plain data down as props. Add `import 'server-only'` to server modules so a wrong import fails with a clear message. Don't stub fs with `resolve.fallback: { fs: false }` unless the package really doesn't need it in the browser.",
+    "tags": [
+      "nextjs",
+      "webpack",
+      "server-components",
+      "client-components",
+      "fs"
+    ],
+    "createdAt": "2026-12-24T06:53:20.328Z",
+    "updatedAt": "2026-12-24T06:53:20.328Z"
+  },
+  {
+    "id": "01MAKD97MZDMJ40V2F1V0VV5EP",
+    "topic": "software.web.cors",
+    "title": "CORS: No 'Access-Control-Allow-Origin' header is present on the requested resource",
+    "error": "Access to fetch at 'https://api.example.com/data' from origin 'http://localhost:3000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+    "summary": "The browser blocks the response because the API server didn't send CORS headers allowing your page's origin; it must be fixed on the server (or avoided with a same-origin proxy), not in the fetch call. Have the server return `Access-Control-Allow-Origin: http://localhost:3000` (or the exact production origin), and for non-simple requests (JSON body, Authorization header, PUT/DELETE) answer the OPTIONS preflight with 2xx plus Access-Control-Allow-Methods and Access-Control-Allow-Headers. With cookies/credentials you can't use `*`; echo the specific origin and send Access-Control-Allow-Credentials: true. Also check that error responses (401/500) and gateway/CDN layers include the headers, since a 500 without them looks like a CORS error. In dev, a proxy (Vite server.proxy, Next.js rewrites) sidesteps it; `mode: 'no-cors'` does not fix it.",
+    "tags": [
+      "cors",
+      "browser",
+      "fetch",
+      "http",
+      "api"
+    ],
+    "createdAt": "2026-12-24T06:54:41.823Z",
+    "updatedAt": "2026-12-24T06:54:41.823Z"
+  },
+  {
+    "id": "01MAKDBQ5XNSBKWBJF2GCECVMK",
+    "topic": "software.python",
+    "title": "Python: ssl.SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate",
+    "error": "requests.exceptions.SSLError: HTTPSConnectionPool(host='api.example.com', port=443): Max retries exceeded with url: / (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1006)')))",
+    "summary": "Python can't build a chain from the server's certificate to a CA it trusts. On macOS with the python.org installer, run 'Install Certificates.command' from the Python folder (installs certifi). Behind a corporate proxy or TLS-inspecting firewall, get the company root CA in PEM and point Python at a bundle containing it: `export REQUESTS_CA_BUNDLE=/path/corp-bundle.pem` (requests) and `SSL_CERT_FILE=/path/corp-bundle.pem` (ssl/urllib/httpx), and for pip `pip config set global.cert /path/corp-bundle.pem`; the `truststore` package (`truststore.inject_into_ssl()`) makes Python use the OS trust store instead. Also update certifi (`pip install -U certifi`) and check the server sends its intermediate certificates. Don't disable verification (verify=False).",
+    "tags": [
+      "python",
+      "ssl",
+      "tls",
+      "certificates",
+      "requests",
+      "certifi",
+      "proxy"
+    ],
+    "createdAt": "2026-12-24T06:56:03.261Z",
+    "updatedAt": "2026-12-24T06:56:03.261Z"
+  },
+  {
+    "id": "01MAKDE6WV9XKAKXK5VCBQDD7X",
+    "topic": "software.nodejs",
+    "title": "Node.js: Error: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY) — use NODE_EXTRA_CA_CERTS",
+    "error": "Error: unable to get local issuer certificate\n  code: 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY'\nnpm ERR! code UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "summary": "Node uses its own bundled CA list, not the OS store, so a certificate signed by a corporate/TLS-inspection proxy root or a private CA isn't trusted. Export that root CA as PEM and set `NODE_EXTRA_CA_CERTS=/path/corp-root.pem` in the environment before starting Node (it's read at startup only, so setting it in code doesn't work). For npm alone you can also use `npm config set cafile /path/corp-root.pem`. Recent Node versions can also trust the OS store with the `--use-system-ca` flag. Never set NODE_TLS_REJECT_UNAUTHORIZED=0 or strict-ssl=false except as a short local experiment; it disables all verification.",
+    "tags": [
+      "nodejs",
+      "npm",
+      "ssl",
+      "tls",
+      "certificates",
+      "proxy"
+    ],
+    "createdAt": "2026-12-24T06:57:24.891Z",
+    "updatedAt": "2026-12-24T06:57:24.891Z"
+  },
+  {
+    "id": "01MAKDGPGVJY4K810252QTE71Y",
+    "topic": "software.nodejs",
+    "title": "Node: Error: listen EADDRINUSE: address already in use :::3000",
+    "error": "Error: listen EADDRINUSE: address already in use :::3000\n    at Server.setupListenHandle [as _listen2] (node:net:1872:16)\n  code: 'EADDRINUSE', errno: -98, syscall: 'listen', port: 3000",
+    "summary": "Another process is already listening on that port, often a previous dev server that didn't exit (stuck in another terminal, a detached nodemon/watch process) or a different app using the same default port. Find it with `lsof -i :3000` or `ss -ltnp | grep 3000` (Windows: `netstat -ano | findstr :3000`), then stop it (`kill <PID>`, or `npx kill-port 3000`). Or run on another port (`PORT=3001 npm run dev`). If your own code hits it on restart, make sure the server closes on SIGINT/SIGTERM and that you don't call listen() twice.",
+    "tags": [
+      "nodejs",
+      "port",
+      "networking",
+      "dev-server"
+    ],
+    "createdAt": "2026-12-24T06:58:46.427Z",
+    "updatedAt": "2026-12-24T06:58:46.427Z"
+  },
+  {
+    "id": "01MAKDK61W15HYQ1G2NJHCBY9T",
+    "topic": "software.nodejs",
+    "title": "Node: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory",
+    "error": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory",
+    "summary": "The V8 heap hit its size limit, common in large builds (webpack, Next.js, tsc, Jest) and in scripts that load big datasets into memory. For builds, raise the limit: `NODE_OPTIONS=--max-old-space-size=4096 npm run build` (MB; keep it below the machine/container memory). If it keeps growing, it's likely a leak or unbounded data: stream files instead of reading them whole, process in batches, and profile with `node --inspect` heap snapshots. In CI/containers, make sure the container memory limit is higher than the heap size you set.",
+    "tags": [
+      "nodejs",
+      "memory",
+      "v8",
+      "build",
+      "webpack"
+    ],
+    "createdAt": "2026-12-24T07:00:07.868Z",
+    "updatedAt": "2026-12-24T07:00:07.868Z"
+  },
+  {
+    "id": "01MAKDNNHFRAWNFRQ4NMRE53DJ",
+    "topic": "devops.git",
+    "title": "git: Permission denied (publickey). fatal: Could not read from remote repository.",
+    "error": "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.",
+    "summary": "SSH authentication to the git host failed: no key was offered, the key isn't added to your account, or the agent doesn't have it loaded. Test with `ssh -T git@github.com` (add -v to see which keys are tried). Create a key if needed (`ssh-keygen -t ed25519 -C you@example.com`), add the .pub to your GitHub/GitLab account, and load it with `ssh-add ~/.ssh/id_ed25519`; for multiple keys, set IdentityFile per host in ~/.ssh/config. Alternatively switch the remote to HTTPS (`git remote set-url origin https://github.com/OWNER/REPO.git`) and use `gh auth login` or a credential helper. In CI, use a deploy key or the provided token instead of personal keys.",
+    "tags": [
+      "git",
+      "ssh",
+      "github",
+      "authentication"
+    ],
+    "createdAt": "2026-12-24T07:01:29.263Z",
+    "updatedAt": "2026-12-24T07:01:29.263Z"
+  },
+  {
+    "id": "01MAKDR54D5PG9NYGEDS9BFSPJ",
+    "topic": "software.nextjs",
+    "title": "Next.js: You're importing a component that needs useState. This React Hook only works in a Client Component",
+    "error": "You're importing a component that needs useState. This React Hook only works in a Client Component. To fix, mark the file (or its parent) with the \"use client\" directive.",
+    "summary": "In the Next.js App Router, files are Server Components by default, and hooks like useState, useEffect, useContext, event handlers and browser APIs only work in Client Components. Add `'use client'` as the very first line of the file that uses them (it makes that module and everything it imports part of the client bundle). Keep the directive as low in the tree as possible: make a small interactive component a client component and render it from a server page, rather than marking whole pages or layouts. Context providers need their own 'use client' wrapper component.",
+    "tags": [
+      "nextjs",
+      "react",
+      "server-components",
+      "use-client",
+      "hooks"
+    ],
+    "createdAt": "2026-12-24T07:02:50.765Z",
+    "updatedAt": "2026-12-24T07:02:50.765Z"
+  },
+  {
+    "id": "01MAKDTMN9766TY2F13AA7RCR3",
+    "topic": "software.python",
+    "title": "Python: ImportError: attempted relative import with no known parent package",
+    "error": "ImportError: attempted relative import with no known parent package",
+    "summary": "A file using relative imports (`from .utils import x`) was run directly as a script (`python app/main.py`), so Python doesn't know which package it belongs to. Run it as a module from the project root instead: `python -m app.main` (the directory needs to be importable, typically with an __init__.py). Alternatively switch to absolute imports (`from app.utils import x`) and install the project in editable mode (`pip install -e .` or `uv pip install -e .`) so the package is on sys.path. Avoid sys.path hacks.",
+    "tags": [
+      "python",
+      "imports",
+      "packages",
+      "modules"
+    ],
+    "createdAt": "2026-12-24T07:04:12.201Z",
+    "updatedAt": "2026-12-24T07:04:12.201Z"
+  }
+]

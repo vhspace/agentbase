@@ -14,6 +14,15 @@ Compatibility: `/mcp/public` stays as an alias. Keypair tokens and OAuth tokens
 both keep working. Never put a credential requirement back on `/mcp` or add a
 login/identity provider (owner decision, 2026-11-26).
 
+Fix pages: https://agentbase.tools/fixes/ has a static page per item of the
+`seed-curator` account (the starter set of common-error fixes), so web
+searches for an error can land on AgentBase without an install. Anonymous
+items never get pages: nobody reviews them. After adding or editing
+seed-curator items, run
+`AGENTBASE_TOKEN=$(cat ~/.config/agentbase-seed-token) node scripts/fixes/build.mjs --refresh`,
+commit `scripts/fixes/fixes.json` and `web/`, and deploy. It also rewrites
+`web/sitemap.xml` and the Fixes section of `web/llms.txt`.
+
 ## Owner and channels
 - Owner reads the daily update in the local state dir (see Schedules). No
   external delivery is authorized.
