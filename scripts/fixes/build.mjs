@@ -114,7 +114,7 @@ ${NAV.map(([to, name]) => `    <a href="${to}"${to === path ? ' aria-current="pa
 const FOOTER = `<footer class="wrap">
   <a href="/privacy/">Privacy</a>
   <a href="/terms/">Terms</a>
-  <a href="mailto:mspiegelmock@gmail.com">Contact</a>
+  <a href="https://github.com/vhspace/agentbase/issues">Contact</a>
   <a href="https://github.com/vhspace/agentbase">Source</a>
 </footer>`;
 
