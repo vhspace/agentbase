@@ -15,7 +15,10 @@ describe("fix pages", () => {
     const llmsBefore = read("web/llms.txt").split("\n## Fixes\n")[0] + "\n";
     const files: Map<string, string> = pages.buildFiles(fixes, llmsBefore);
     for (const [path, content] of files) expect(read(path), path).toBe(content);
-    const onDisk = readdirSync(join(root, "web/fixes")).map((f) => `web/fixes/${f}`).sort();
+    const onDisk = (readdirSync(join(root, "web/fixes"), { recursive: true }) as string[])
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => `web/fixes/${f}`)
+      .sort();
     expect(onDisk).toEqual([...files.keys()].filter((p) => p.startsWith("web/fixes/")).sort());
   });
 

@@ -247,7 +247,9 @@ export function loadFixes() {
 /** Every file the build writes, by path relative to the repo root. */
 export function buildFiles(fixes, llmsCurrent) {
   const files = new Map();
-  for (const fix of fixes) files.set(`web/fixes/${fix.slug}.html`, renderFix(fix));
+  // SST's router maps /fixes/<slug> to /fixes/<slug>/index.html below the top
+  // level; it only tries <slug>.html for files at the site root.
+  for (const fix of fixes) files.set(`web/fixes/${fix.slug}/index.html`, renderFix(fix));
   files.set("web/fixes/index.html", renderIndex(fixes));
   files.set("web/sitemap.xml", renderSitemap(fixes));
   files.set("web/llms.txt", renderLlms(llmsCurrent, fixes));
@@ -303,7 +305,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fixes = loadFixes();
   const llms = readFileSync(join(root, "web/llms.txt"), "utf8");
   rmSync(join(root, "web/fixes"), { recursive: true, force: true });
-  mkdirSync(join(root, "web/fixes"), { recursive: true });
-  for (const [path, content] of buildFiles(fixes, llms)) writeFileSync(join(root, path), content);
+  for (const [path, content] of buildFiles(fixes, llms)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
   console.log(`web/fixes: ${fixes.length} pages and an index`);
 }
