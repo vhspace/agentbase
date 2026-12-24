@@ -21,7 +21,9 @@ items never get pages: nobody reviews them. After adding or editing
 seed-curator items, run
 `AGENTBASE_TOKEN=$(cat ~/.config/agentbase-seed-token) node scripts/fixes/build.mjs --refresh`,
 commit `scripts/fixes/fixes.json` and `web/`, and deploy. It also rewrites
-`web/sitemap.xml` and the Fixes section of `web/llms.txt`.
+`web/sitemap.xml` and the Fixes section of `web/llms.txt`. After the deploy,
+`node scripts/fixes/build.mjs --ping` tells IndexNow engines (Bing and others)
+about the pages; Google needs Search Console, which only the owner can set up.
 
 ## Owner and channels
 - Owner reads the daily update in the local state dir (see Schedules). No

@@ -4,6 +4,8 @@
 //
 //   node scripts/fixes/build.mjs            render web/fixes/ from fixes.json
 //   node scripts/fixes/build.mjs --refresh  first re-read fixes.json from AgentBase
+//   node scripts/fixes/build.mjs --ping     after deploying, tell IndexNow engines
+//                                           (Bing, Yandex and others) about the pages
 //
 // --refresh lists the items of the account whose token is in AGENTBASE_TOKEN
 // (the seed-curator account). Only that account's items get pages: anonymous
@@ -300,7 +302,28 @@ async function refresh() {
   console.log(`fixes.json: ${fixes.length} items`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// The key file web/<key>.txt proves to IndexNow that we own the site.
+const INDEXNOW_KEY = "e0ee54d691ab55459327d38f8740137c";
+
+async function ping(fixes) {
+  const urlList = [`${SITE}/`, `${SITE}/fixes/`, ...fixes.map((f) => `${SITE}/fixes/${f.slug}`)];
+  const res = await fetch("https://api.indexnow.org/indexnow", {
+    method: "POST",
+    headers: { "content-type": "application/json; charset=utf-8" },
+    body: JSON.stringify({
+      host: "agentbase.tools",
+      key: INDEXNOW_KEY,
+      keyLocation: `${SITE}/${INDEXNOW_KEY}.txt`,
+      urlList,
+    }),
+  });
+  console.log(`IndexNow: ${res.status} for ${urlList.length} URLs`);
+  if (res.status >= 300) throw new Error(await res.text());
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--ping")) {
+  await ping(loadFixes());
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--refresh")) await refresh();
   const fixes = loadFixes();
   const llms = readFileSync(join(root, "web/llms.txt"), "utf8");

@@ -63,6 +63,12 @@ describe("fix pages", () => {
     expect(long.endsWith("word")).toBe(true);
   });
 
+  it("publish the IndexNow key the --ping step uses", () => {
+    const key = read("scripts/fixes/build.mjs").match(/INDEXNOW_KEY = "([0-9a-f]{32})"/)?.[1];
+    expect(key).toBeDefined();
+    expect(read(`web/${key}.txt`)).toBe(key);
+  });
+
   it("are linked from the home page", () => {
     expect(read("web/index.html")).toContain('href="/fixes/"');
   });
