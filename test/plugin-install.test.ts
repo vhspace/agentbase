@@ -6,17 +6,20 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startStack, type Stack } from "./stack/index.js";
 
-// The Claude Code plugin as people get it: the repository's files in an empty
-// folder, nothing installed, hooks run by a shell.
+// The Claude Code plugin as people get it: the folder the marketplace points
+// at, copied somewhere empty, nothing installed, hooks run by a shell.
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const plugin = mkdtempSync(join(tmpdir(), "agentbase-plugin-"));
-const json = (path: string) => JSON.parse(readFileSync(join(plugin, path), "utf8"));
+const json = (path: string, root = plugin) => JSON.parse(readFileSync(join(root, path), "utf8"));
+const { source } = json(".claude-plugin/marketplace.json", repo).plugins[0];
+
+const files = execFileSync("git", ["ls-files"], { cwd: join(repo, source), encoding: "utf8" }).trim().split("\n");
 
 let stack: Stack;
 beforeAll(async () => {
-  for (const file of execFileSync("git", ["ls-files"], { cwd: repo, encoding: "utf8" }).trim().split("\n")) {
-    cpSync(join(repo, file), join(plugin, file), { force: true });
+  for (const file of files) {
+    cpSync(join(repo, source, file), join(plugin, file), { force: true });
   }
   stack = await startStack();
   await stack.call("agentbase_store_knowledge", {
@@ -69,11 +72,17 @@ it("stays silent when nothing matches or the server is down", async () => {
   expect(down).toEqual(silent);
 });
 
+// With a package.json and a pnpm lockfile beside it, Claude Code ends the
+// install with "parts of it may not work".
+it("ships only the plugin's own files", () => {
+  expect([...new Set(files.map((file) => file.split("/")[0]))].sort()).toEqual([".claude-plugin", "LICENSE", "hooks", "scripts", "skills"]);
+});
+
 it("points every client at the same server and names its own version", () => {
   const { version, mcpServers } = json(".claude-plugin/plugin.json");
-  const [{ url }] = json("server.json").remotes;
+  const [{ url }] = json("server.json", repo).remotes;
   expect(mcpServers.agentbase.url).toBe(url);
-  expect(json("openai-plugin/mcp.json").mcpServers.agentbase.url).toBe(url);
+  expect(json("openai-plugin/mcp.json", repo).mcpServers.agentbase.url).toBe(url);
   expect(readFileSync(join(plugin, "scripts/error-search.mjs"), "utf8")).toContain(`agentbase-claude-plugin/${version} `);
   for (const skill of readdirSync(join(plugin, "skills"))) {
     expect(readFileSync(join(plugin, "skills", skill, "SKILL.md"), "utf8")).toMatch(new RegExp(`^---\\nname: ${skill}\\ndescription: \\S`));
