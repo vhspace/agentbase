@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scrub, buildQuery, commandsIn, relevantHits, describe as describeHit, formatContext } from "../../scripts/error-search.mjs";
+import { scrub, buildQuery, commandsIn, relevantHits, describe as describeHit, formatContext } from "../../claude-plugin/scripts/error-search.mjs";
 
 describe("error-search hook", () => {
   it("scrubs paths, emails, IPs, query strings and tokens before anything leaves the machine", () => {

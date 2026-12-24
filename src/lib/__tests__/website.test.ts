@@ -37,7 +37,7 @@ describe("website", () => {
   // The plugin's failed-command hook sends error text off the machine, so the
   // page that tells people to install it has to say so, like the README does.
   it("tells plugin users about the failed-command lookup and its off switch", () => {
-    const hooks = JSON.parse(readFileSync(join(__dirname, "../../../hooks/hooks.json"), "utf8")).hooks;
+    const hooks = JSON.parse(readFileSync(join(__dirname, "../../../claude-plugin/hooks/hooks.json"), "utf8")).hooks;
     if (!hooks.PostToolUseFailure) return;
     for (const page of [html, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
       expect(page).toMatch(/When a Bash command fails/);

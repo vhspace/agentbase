@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { formatItem } from "../src/tools/knowledge.js";
 import { visibleText } from "../src/storedText.js";
-import { relevantHits } from "../../../scripts/error-search.mjs";
+import { relevantHits } from "../../../claude-plugin/scripts/error-search.mjs";
 
 const gqlPublic = vi.fn();
 vi.mock("../src/client.js", () => ({ gqlPublic: (...args: unknown[]) => gqlPublic(...args), gql: vi.fn() }));

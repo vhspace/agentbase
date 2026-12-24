@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ENDPOINT = process.env.AGENTBASE_MCP_URL || "https://mcp.agentbase.tools/mcp";
-const USER_AGENT = "agentbase-claude-plugin/0.1.7 (auto-search)";
+const USER_AGENT = "agentbase-claude-plugin/0.1.8 (auto-search)";
 // Same floor the search tool calls relevant. 0.4 let unrelated fixes for the
 // same tool through (a pnpm symlink note for an outdated-lockfile error).
 const RELEVANT = 0.5;

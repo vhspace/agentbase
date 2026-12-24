@@ -159,7 +159,7 @@ describe("server guidance for agents", () => {
 
   // Installed copies of the plugin parse this text, so its shape can't change.
   it("keeps results readable by the Claude Code plugin's lookup hook", async () => {
-    const { relevantHits } = await import("../../../scripts/error-search.mjs");
+    const { relevantHits } = await import("../../../claude-plugin/scripts/error-search.mjs");
     gqlPublic.mockResolvedValue({
       data: {
         searchKnowledge: [
