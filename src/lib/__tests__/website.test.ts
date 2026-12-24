@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { LIMITS } from "../anonymous.js";
 
 // The static site in web/ is uploaded as is. Without these files CloudFront
 // answers robots.txt, sitemap.xml and llms.txt with index.html.
@@ -28,6 +29,19 @@ describe("website", () => {
     const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
     expect(data.description).toBe(description);
     expect(data.sameAs).toContain("https://github.com/vhspace/agentbase");
+  });
+
+  // Half the page used to come before the first command.
+  it("shows how to install before the first section", () => {
+    const intro = html.slice(html.indexOf("<h1>"), html.indexOf("<h2"));
+    expect(intro).toContain("/plugin install agentbase --marketplace vhspace/agentbase");
+    expect(intro).toContain("https://mcp.agentbase.tools/mcp");
+    expect(intro).toContain('href="#connect"');
+    expect(html).toContain('id="connect"');
+  });
+
+  it("states the size limit for items stored without an account", () => {
+    expect(html).toContain(`${LIMITS.anonMaxBytes / 1024}KB without`);
   });
 
   it("links to the source repository", () => {
