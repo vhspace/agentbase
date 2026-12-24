@@ -17,8 +17,8 @@ authentication required**; do not add OAuth to qualify.
 | Categories | Developer tools; Productivity; Knowledge management (pick 1 to 5) |
 | Icon | `web/logo.png` in the repo, served at https://agentbase.tools/logo.png |
 | Documentation | https://github.com/vhspace/agentbase#readme |
-| Privacy policy | https://agentbase.tools/#privacy |
-| Support contact | the address shown under Contact on https://agentbase.tools |
+| Privacy policy | https://agentbase.tools/privacy/ |
+| Support contact | the address shown under Contact on https://agentbase.tools/privacy/ |
 | Company / website | vhspace, https://agentbase.tools |
 | Data handling | Our own API. Anonymous stores record the caller's IP and user agent for abuse cleanup; nothing is shared with third parties. |
 

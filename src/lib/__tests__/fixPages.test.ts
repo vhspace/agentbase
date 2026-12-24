@@ -50,8 +50,16 @@ describe("fix pages", () => {
     expect(html).not.toContain("<b>");
     expect(html).not.toContain("<t>");
     expect(html).toContain("<code>&lt;b&gt;rm&lt;/b&gt;</code>");
-    expect(html.match(/<\/script>/g)).toHaveLength(1);
-    expect(html.match(/<script/g)).toHaveLength(1);
+    // The page's own two: structured data and the copy button.
+    expect(html.match(/<\/script>/g)).toHaveLength(2);
+    expect(html.match(/<script/g)).toHaveLength(2);
+  });
+
+  it("split a summary into paragraphs without losing or reordering text", () => {
+    for (const fix of fixes) {
+      const text = pages.paragraphs(fix.summary).replace(/^<p>|<\/p>$/g, "").replaceAll("</p>\n<p>", " ");
+      expect(text).toBe(pages.inlineCode(fix.summary));
+    }
   });
 
   it("cut long slugs at a whole word and keep short ones whole", () => {

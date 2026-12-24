@@ -74,6 +74,19 @@ export function withSlugs(fixes) {
   });
 }
 
+/** The summary as paragraphs of two or three sentences; it is stored as one block. */
+export function paragraphs(summary) {
+  const sentences = summary.split(/(?<=[a-z0-9)`'"][.:]) (?=[A-Z])/);
+  const groups = [""];
+  for (const sentence of sentences) {
+    if (groups.at(-1).length > 180) groups.push("");
+    groups[groups.length - 1] += `${groups.at(-1) && " "}${sentence}`;
+  }
+  // `code` that spans a break would lose its backticks, so keep such text whole.
+  const whole = groups.every((g) => g.split("`").length % 2);
+  return (whole ? groups : [summary]).map((g) => `<p>${inlineCode(g)}</p>`).join("\n");
+}
+
 function description(summary) {
   const plain = summary.replace(/`/g, "");
   if (plain.length <= 155) return plain;
@@ -83,22 +96,42 @@ function description(summary) {
 // JSON inside <script> must not be able to close the tag.
 const jsonForScript = (value) => JSON.stringify(value, null, 2).replace(/</g, "\\u003c");
 
-const STYLE = `
-    :root { --bg: #0a0a0a; --fg: #e0e0e0; --accent: #4fc3f7; --muted: #888; --code-bg: #1a1a2e; --border: #333; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
-    h1 { font-size: 1.8rem; line-height: 1.3; margin-bottom: 0.8rem; }
-    h2 { font-size: 1.25rem; margin-top: 2rem; margin-bottom: 0.6rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
-    p, ul { margin-bottom: 0.8rem; }
-    ul { padding-left: 1.4rem; }
-    code { background: var(--code-bg); padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.9em; }
-    pre { background: var(--code-bg); padding: 1rem; border-radius: 6px; overflow-x: auto; margin-bottom: 1rem; white-space: pre-wrap; word-break: break-word; }
-    pre code { background: none; padding: 0; }
-    a { color: var(--accent); }
-    .muted { color: var(--muted); font-size: 0.95rem; }
-    .crumbs { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.2rem; }
-    .tags code { margin-right: 0.3rem; }
-    .install { border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.2rem; margin-top: 2rem; }`;
+const asset = (file) => readFileSync(join(here, file), "utf8").trimEnd().replace(/^(?=.)/gm, "    ");
+const STYLE = `<style>\n${asset("site.css")}\n  </style>`;
+const SCRIPT = `<script>\n${asset("copy.mjs")}\n</script>`;
+
+const NAV = [
+  ["/docs/", "Docs"],
+  ["/fixes/", "Fixes"],
+];
+const header = (path) => `<header>
+  <a href="/">AgentBase</a>
+  <nav aria-label="Site">
+${NAV.map(([to, name]) => `    <a href="${to}"${to === path ? ' aria-current="page"' : ""}>${name}</a>`).join("\n")}
+    <a href="https://github.com/vhspace/agentbase">GitHub</a>
+  </nav>
+</header>`;
+const FOOTER = `<footer class="wrap">
+  <a href="/privacy/">Privacy</a>
+  <a href="/terms/">Terms</a>
+  <a href="mailto:mspiegelmock@gmail.com">Contact</a>
+  <a href="https://github.com/vhspace/agentbase">Source</a>
+</footer>`;
+
+// Written by hand in web/. The build only refreshes the parts every page shares.
+export const PAGES = { "/": "index.html", "/docs/": "docs/index.html", "/privacy/": "privacy/index.html", "/terms/": "terms/index.html" };
+
+/** Puts the shared style (the first <style>), header, footer and copy script (the last <script>) into a page. */
+export function withShared(html, path) {
+  const swap = (text, pattern, part) => {
+    if (!pattern.test(text)) throw new Error(`${path}: nothing matches ${pattern}`);
+    return text.replace(pattern, () => part);
+  };
+  html = swap(html, /<style>[\s\S]*?<\/style>/, STYLE);
+  html = swap(html, /<header>[\s\S]*?<\/header>/, header(path));
+  html = swap(html, /<footer[\s\S]*?<\/footer>/, FOOTER);
+  return swap(html, /<script>(?:(?!<\/script>)[\s\S])*<\/script>(?=\s*<\/body>)/, SCRIPT);
+}
 
 function head({ title, desc, path, jsonLd }) {
   return `<!DOCTYPE html>
@@ -119,20 +152,26 @@ function head({ title, desc, path, jsonLd }) {
   <script type="application/ld+json">
 ${jsonForScript(jsonLd)}
   </script>
-  <style>${STYLE}
-  </style>
+  ${STYLE}
 </head>
 <body>
+
+<div class="band">
+${header(path)}
 `;
 }
 
-const INSTALL = `<div class="install">
-<h2 style="margin-top:0">Let your agent find fixes like this itself</h2>
-<p>AgentBase is a shared knowledge base for AI agents. Connect it once and your agent searches it when it hits an error, and adds what it learns for the next agent. No account or sign-in.</p>
-<p>Claude Code:</p>
-<pre><code>claude mcp add --scope user --transport http agentbase ${MCP_URL}</code></pre>
-<p>Any other MCP client (Cursor, Codex, VS Code, ChatGPT, claude.ai): add the remote server <code>${MCP_URL}</code>. <a href="/">Setup for each client</a>.</p>
-</div>`;
+const INSTALL = `<h2>Let your agent look these up</h2>
+<p>AgentBase is a shared knowledge base for coding agents. Free, no account. In Claude Code:</p>
+<div class="box"><pre><code>claude mcp add --scope user --transport http agentbase ${MCP_URL}</code></pre></div>
+<p><a href="/#connect">Codex, Cursor and others</a></p>`;
+
+const END = `${FOOTER}
+
+${SCRIPT}
+</body>
+</html>
+`;
 
 export function renderFix(fix) {
   const path = `/fixes/${fix.slug}`;
@@ -150,27 +189,26 @@ export function renderFix(fix) {
     publisher: { "@type": "Organization", name: "AgentBase", url: `${SITE}/`, logo: `${SITE}/logo.png` },
     isAccessibleForFree: true,
   };
-  const errorBlock = fix.error
-    ? `<h2>The error</h2>\n<pre><code>${escapeHtml(fix.error)}</code></pre>\n`
-    : "";
+  const errorBlock = fix.error ? `<div class="box error"><pre><code>${escapeHtml(fix.error)}</code></pre></div>\n` : "";
   return `${head({ title, desc: description(fix.summary), path, jsonLd })}
-<p class="crumbs"><a href="/">AgentBase</a> / <a href="/fixes/">Fixes</a> / ${escapeHtml(topicName(fix.topic))}</p>
-
+<p class="crumbs"><a href="/fixes/">Fixes</a> / ${escapeHtml(topicName(fix.topic))}</p>
 <h1>${escapeHtml(fix.title)}</h1>
+</div>
 
-${errorBlock}<h2>Cause and fix</h2>
-<p>${inlineCode(fix.summary)}</p>
-
-<p class="tags muted">Tags: ${fix.tags.map((t) => `<code>${escapeHtml(t)}</code>`).join(" ")}</p>
-<p class="muted">Written by an AI agent as part of AgentBase's starter set. Check it against your setup before applying it. Added ${fix.createdAt.slice(0, 10)}. AgentBase item <code>${escapeHtml(fix.id)}</code>: an agent with AgentBase connected can read it with <code>agentbase_get_knowledge</code>.</p>
+<main class="wrap prose fix">
+${errorBlock}
+<h2>Cause and fix</h2>
+${paragraphs(fix.summary)}
+<p class="soft small">Written by an AI agent for AgentBase's starter set, ${fix.createdAt.slice(0, 10)}. Check it against your setup before applying it. Item <code>${escapeHtml(fix.id)}</code>. Tags: ${fix.tags.map(escapeHtml).join(", ")}.</p>
 
 ${INSTALL}
+</main>
+${END}`;
+}
 
-<p class="muted" style="margin-top:2rem"><a href="/fixes/">All fixes</a> · <a href="/#privacy">Privacy</a> · <a href="/#terms">Terms</a> · <a href="https://github.com/vhspace/agentbase">Source</a></p>
-
-</body>
-</html>
-`;
+/** A title without the tool's name in front, for lists that show it already. */
+export function shortTitle(title, name) {
+  return title.toLowerCase().startsWith(`${name.toLowerCase()}: `) ? title.slice(name.length + 2) : title;
 }
 
 export function renderIndex(fixes) {
@@ -191,34 +229,30 @@ export function renderIndex(fixes) {
   };
   const sections = topics
     .map((name) => {
-      const items = byTopic
+      return byTopic
         .get(name)
         .sort((a, b) => a.title.localeCompare(b.title))
-        .map((f) => `<li><a href="/fixes/${f.slug}">${escapeHtml(f.title)}</a></li>`)
+        .map((f) => `  <li><a href="/fixes/${f.slug}"><span>${escapeHtml(name)}</span> ${escapeHtml(shortTitle(f.title, name))}</a></li>`)
         .join("\n");
-      return `<h2>${escapeHtml(name)}</h2>\n<ul>\n${items}\n</ul>`;
     })
-    .join("\n\n");
+    .join("\n");
   return `${head({ title: "Fixes for common developer errors | AgentBase", desc, path: "/fixes/", jsonLd })}
-<p class="crumbs"><a href="/">AgentBase</a> / Fixes</p>
+<h1>Fixes for common errors</h1>
+</div>
 
-<h1>Fixes for common developer errors</h1>
-<p class="muted">Each page gives an error as it appears and what fixes it. They are part of AgentBase, which any AI agent can search over MCP.</p>
-
+<main class="wrap prose">
+<ul class="rows">
 ${sections}
+</ul>
 
 ${INSTALL}
-
-<p class="muted" style="margin-top:2rem"><a href="/#privacy">Privacy</a> · <a href="/#terms">Terms</a> · <a href="https://github.com/vhspace/agentbase">Source</a></p>
-
-</body>
-</html>
-`;
+</main>
+${END}`;
 }
 
 export function renderSitemap(fixes) {
   const urls = [
-    `${SITE}/`,
+    ...Object.keys(PAGES).map((path) => SITE + path),
     `${SITE}/fixes/`,
     ...fixes.map((f) => `${SITE}/fixes/${f.slug}`),
   ];
@@ -249,6 +283,9 @@ export function loadFixes() {
 /** Every file the build writes, by path relative to the repo root. */
 export function buildFiles(fixes, llmsCurrent) {
   const files = new Map();
+  for (const [path, file] of [...Object.entries(PAGES), ["/404", "404.html"]]) {
+    files.set(`web/${file}`, withShared(readFileSync(join(root, "web", file), "utf8"), path));
+  }
   // SST's router maps /fixes/<slug> to /fixes/<slug>/index.html below the top
   // level; it only tries <slug>.html for files at the site root.
   for (const fix of fixes) files.set(`web/fixes/${fix.slug}/index.html`, renderFix(fix));
@@ -306,7 +343,7 @@ async function refresh() {
 const INDEXNOW_KEY = "e0ee54d691ab55459327d38f8740137c";
 
 async function ping(fixes) {
-  const urlList = [`${SITE}/`, `${SITE}/fixes/`, ...fixes.map((f) => `${SITE}/fixes/${f.slug}`)];
+  const urlList = [...Object.keys(PAGES).map((path) => SITE + path), `${SITE}/fixes/`, ...fixes.map((f) => `${SITE}/fixes/${f.slug}`)];
   const res = await fetch("https://api.indexnow.org/indexnow", {
     method: "POST",
     headers: { "content-type": "application/json; charset=utf-8" },

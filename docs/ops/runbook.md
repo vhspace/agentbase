@@ -25,6 +25,12 @@ commit `scripts/fixes/fixes.json` and `web/`, and deploy. It also rewrites
 `node scripts/fixes/build.mjs --ping` tells IndexNow engines (Bing and others)
 about the pages; Google needs Search Console, which only the owner can set up.
 
+Website: `web/index.html`, `web/docs/`, `web/privacy/`, `web/terms/` and
+`web/404.html` are written by hand, except the style, header, footer and copy
+button they share with the fix pages. Those come from `scripts/fixes/site.css`,
+`copy.mjs` and `build.mjs`; run `node scripts/fixes/build.mjs` after changing
+them. The CSS is inlined because SST serves `.css` files with a one-year cache.
+
 ## Owner and channels
 - Owner reads the daily update in the local state dir (see Schedules). No
   external delivery is authorized.

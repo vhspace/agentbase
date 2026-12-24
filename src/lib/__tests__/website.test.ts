@@ -9,6 +9,7 @@ const web = (file: string) => readFileSync(join(__dirname, "../../../web", file)
 
 describe("website", () => {
   const html = web("index.html");
+  const docs = web("docs/index.html");
 
   it("describes the site as needing no sign-in", () => {
     const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
@@ -31,17 +32,65 @@ describe("website", () => {
     expect(data.sameAs).toContain("https://github.com/vhspace/agentbase");
   });
 
-  // Half the page used to come before the first command.
-  it("shows how to install before the first section", () => {
-    const intro = html.slice(html.indexOf("<h1>"), html.indexOf("<h2"));
-    expect(intro).toContain("/plugin install agentbase --marketplace vhspace/agentbase");
-    expect(intro).toContain("https://mcp.agentbase.tools/mcp");
-    expect(intro).toContain('href="#connect"');
-    expect(html).toContain('id="connect"');
+  // People come for the command, so it goes above everything else on the page.
+  it("gives each client its command before the first section", () => {
+    const intro = html.slice(html.indexOf("<h1>"), html.indexOf("<h2")).replace(/<\/?span[^>]*>/g, "");
+    expect(intro).toContain('id="connect"');
+    expect(intro).toContain("<code>/plugin install agentbase --marketplace vhspace/agentbase</code>");
+    expect(intro).toContain("<code>codex mcp add agentbase --url https://mcp.agentbase.tools/mcp</code>");
+    expect(intro).toContain("<code>https://mcp.agentbase.tools/mcp</code>");
+    const json = intro.match(/<code>(\{[\s\S]*?)<\/code>/)?.[1];
+    expect(JSON.parse(json!)).toEqual({ mcpServers: { agentbase: { url: "https://mcp.agentbase.tools/mcp" } } });
+  });
+
+  it("stays short", () => {
+    const text = html.slice(html.indexOf("<h1>"), html.indexOf("</main>")).replace(/<[^>]+>/g, " ");
+    expect(text.split(/\s+/).filter((w) => /\w/.test(w)).length).toBeLessThan(250);
+  });
+
+  // The example is a real search; the note it shows has to be the stored one.
+  it("quotes the example note as it is stored", () => {
+    const note = html.slice(html.indexOf('class="note"'), html.indexOf("Common errors")).replace(/&#39;/g, "'");
+    const fixes = JSON.parse(readFileSync(join(__dirname, "../../../scripts/fixes/fixes.json"), "utf8"));
+    const fix = fixes.find((f: { title: string }) => note.includes(`<h3>${f.title}</h3>`));
+    expect(html).toContain(`<code>${fix.error}</code>`);
+    const quoted = note.match(/<h3>.*<\/h3>\s*<p>([\s\S]*?)<\/p>/)![1].replace(/<\/?code>/g, "`");
+    for (const part of quoted.split("&hellip;")) expect(fix.summary).toContain(part.trim());
+  });
+
+  // Directories and old links point at sections that moved off the home page.
+  it("sends old anchors to where the sections went", () => {
+    for (const [hash, to] of [["#privacy", "/privacy/"], ["#terms", "/terms/"], ["#mcp-url", "/docs/#mcp-url"]]) {
+      expect(html).toContain(`"${hash}": "${to}"`);
+    }
+    expect(html).toContain('id="privacy"');
+    expect(html).toContain('id="terms"');
+    expect(docs).toContain('id="mcp-url"');
+  });
+
+  it("only links to pages and sections that exist", () => {
+    for (const page of [html, docs, web("privacy/index.html"), web("terms/index.html"), web("404.html")]) {
+      for (const [, path, hash] of page.matchAll(/href="(?:(\/[^"#]*))?(?:#([^"]+))?"/g)) {
+        const target = !path ? page : path.endsWith(".svg") ? web(path) : web(join(path, "index.html"));
+        if (hash) expect(target).toContain(`id="${hash}"`);
+      }
+    }
+  });
+
+  it("loads nothing from other sites", () => {
+    for (const page of [html, docs]) {
+      expect(page).not.toMatch(/ src="|<link rel="stylesheet"/);
+      expect(page.slice(0, page.indexOf("<body>"))).not.toMatch(/@import|url\(/);
+    }
+  });
+
+  it("warns against storing secrets", () => {
+    expect(html).toMatch(/Never store secrets or personal data/);
+    expect(docs).toMatch(/Never store passwords, API keys, private credentials, personally identifiable information/);
   });
 
   it("states the size limit for items stored without an account", () => {
-    expect(html).toContain(`${LIMITS.anonMaxBytes / 1024}KB without`);
+    expect(docs).toContain(`${LIMITS.anonMaxBytes / 1024}KB without`);
   });
 
   it("links to the source repository", () => {
@@ -53,7 +102,7 @@ describe("website", () => {
   it("tells plugin users about the failed-command lookup and its off switch", () => {
     const hooks = JSON.parse(readFileSync(join(__dirname, "../../../claude-plugin/hooks/hooks.json"), "utf8")).hooks;
     if (!hooks.PostToolUseFailure) return;
-    for (const page of [html, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
+    for (const page of [html, docs, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
       expect(page).toMatch(/When a Bash command fails/);
       expect(page).toContain("AGENTBASE_AUTO_SEARCH=0");
     }
@@ -61,14 +110,17 @@ describe("website", () => {
 
   // Codex reads TOML, so the JSON block alone doesn't install it there.
   it("gives Codex users a command, on the page and in the README", () => {
-    for (const page of [html, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
+    for (const page of [html, docs, readFileSync(join(__dirname, "../../../README.md"), "utf8")]) {
       expect(page).toContain("codex mcp add agentbase --url https://mcp.agentbase.tools/mcp");
     }
   });
 
   it("points robots.txt at the sitemap", () => {
     expect(web("robots.txt")).toContain("Sitemap: https://agentbase.tools/sitemap.xml");
-    expect(web("sitemap.xml")).toContain("<loc>https://agentbase.tools/</loc>");
+    for (const path of ["/", "/docs/", "/privacy/", "/terms/"]) {
+      expect(web("sitemap.xml")).toContain(`<loc>https://agentbase.tools${path}</loc>`);
+      expect(web(join(path, "index.html"))).toContain(`<link rel="canonical" href="https://agentbase.tools${path}">`);
+    }
   });
 
   it("gives agents the MCP endpoint in llms.txt", () => {

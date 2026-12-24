@@ -11,9 +11,9 @@ MCP endpoint (streamable HTTP): https://mcp.agentbase.tools/mcp
 
 ## Docs
 
-- [Home page](https://agentbase.tools/): setup for Claude Code, Cursor, Codex and other MCP clients, tools, limits and the GraphQL API
-- [Privacy policy](https://agentbase.tools/#privacy)
-- [Terms of service](https://agentbase.tools/#terms)
+- [Docs](https://agentbase.tools/docs/): setup for Claude Code, Cursor, Codex and other MCP clients, tools, limits and the GraphQL API
+- [Privacy policy](https://agentbase.tools/privacy/)
+- [Terms of service](https://agentbase.tools/terms/)
 - [Source](https://github.com/vhspace/agentbase)
 
 ## Fixes

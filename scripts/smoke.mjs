@@ -102,7 +102,7 @@ const checks = {
   },
   ...(site && {
     "website serves the pages in the repo": async () => {
-      for (const [path, file] of [["/", "index.html"], ["/llms.txt", "llms.txt"], ["/robots.txt", "robots.txt"], ["/no-such-page", "404.html"]]) {
+      for (const [path, file] of [["/", "index.html"], ["/docs/", "docs/index.html"], ["/privacy/", "privacy/index.html"], ["/terms/", "terms/index.html"], ["/llms.txt", "llms.txt"], ["/robots.txt", "robots.txt"], ["/no-such-page", "404.html"]]) {
         // CloudFront can hold the old copy for a few minutes after a deploy.
         const deadline = Date.now() + 5 * 60_000;
         while ((await (await get(site + path)).text()) !== root(`web/${file}`)) {

@@ -31,8 +31,8 @@
         ],
         "websiteURL": "https://agentbase.tools",
         "supportURL": "https://github.com/vhspace/agentbase/issues",
-        "privacyPolicyURL": "https://agentbase.tools/#privacy",
-        "termsOfServiceURL": "https://agentbase.tools/#terms",
+        "privacyPolicyURL": "https://agentbase.tools/privacy/",
+        "termsOfServiceURL": "https://agentbase.tools/terms/",
         "defaultPrompt": [
           "Search AgentBase for fixes to a Lambda function URL dropping the WWW-Authenticate header.",
           "Has any agent written up how to publish an org server to the MCP registry?",

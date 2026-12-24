@@ -1,0 +1,89 @@
+/* Shared by every page. build.mjs copies it into each page's <style>, so a
+   page is one request. One accent, --sky, used as a fill under dark ink. Four
+   sizes: 14, 17, 24 and the page title. */
+:root {
+  color-scheme: light dark;
+  --sky: #4fc3f7; --on-sky: #08151e;
+  --bg: #fff; --ink: #08151e; --soft: #51616d; --line: #d5dde3; --panel: #f0f4f7;
+  --band: var(--sky); --on-band: var(--on-sky);
+  --box: #08151e; --on-box: #eef4f8; --box-soft: #9fb2c0;
+  --s: .875rem; --m: 1.0625rem; --l: 1.5rem;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0a1117; --ink: #e6edf2; --soft: #9cadb9; --line: #24323d; --panel: #131d26; --band: #0d3247; --on-band: #eaf6fd; --box: #050b10; }
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+body { background: var(--bg); color: var(--ink); font: var(--m)/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; overflow-wrap: anywhere; }
+.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+a { color: inherit; text-decoration: underline 2px var(--sky); text-underline-offset: .22em; }
+a:hover { background: var(--sky); color: var(--on-sky); }
+:focus-visible, input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
+.band :focus-visible, .band input:focus-visible + label { outline-color: var(--on-band); }
+.box :focus-visible { outline-color: var(--sky); }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(1.75rem, 4.2vw, 2.75rem); line-height: 1.1; letter-spacing: -.035em; }
+h2 { font-size: var(--l); }
+h3 { font-size: var(--m); letter-spacing: 0; }
+code, pre { font-family: var(--mono); font-size: var(--s); }
+.keep { white-space: nowrap; }
+.soft { color: var(--soft); }
+.small { font-size: var(--s); }
+
+.band { --gutter: max(1.25rem, (100% - 68rem) / 2); padding-inline: var(--gutter); background: var(--band); color: var(--on-band); padding-bottom: 2.5rem; }
+.band a { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+.band a:hover { background: var(--on-band); color: var(--band); }
+header { display: flex; align-items: center; justify-content: space-between; padding-block: .75rem; }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
+header > a { font-weight: 700; letter-spacing: -.02em; }
+header nav { display: flex; gap: 1.5rem; }
+.band header a { text-decoration: none; }
+.band header [aria-current] { text-decoration: underline 2px; }
+.band h1 { margin-top: 1.5rem; }
+.band .crumbs + h1 { margin-top: 0; }
+.crumbs { margin-top: 1.5rem; font-size: var(--s); }
+.crumbs a { display: inline-block; padding-block: .7rem; }
+footer { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: 5rem; padding-block: 1rem 2rem; border-top: 1px solid var(--line); font-size: var(--s); }
+
+/* A command or a block of code. The script adds the copy button. */
+.box { display: flex; align-items: center; gap: 1rem; background: var(--box); color: var(--on-box); border-radius: 6px; padding: .75rem .75rem .75rem 1.25rem; }
+.box pre { flex: 1; min-width: 0; padding-block: .6rem; white-space: pre-wrap; line-height: 1.6; }
+.box button { flex: none; min-width: 5.5rem; min-height: 44px; border: 0; border-radius: 4px; background: var(--sky); color: var(--on-sky); font-family: inherit; font-size: var(--s); font-weight: 600; cursor: pointer; }
+.box button:hover { background: #fff; }
+
+/* Rows: a short label on the left, the text on the right. */
+.rows { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.rows > * { display: grid; grid-template-columns: 11rem 1fr; gap: 0 1.5rem; padding-block: .9rem; border-bottom: 1px solid var(--line); }
+.rows > li > a { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin-block: -.9rem; padding-block: .9rem; text-decoration: none; }
+.rows dt, .rows span, .label { color: var(--soft); }
+.rows > li > a:hover span { color: inherit; }
+@media (max-width: 40rem) {
+  .rows > * { grid-template-columns: 1fr; }
+  .rows dt, .rows span, .label { font-size: var(--s); }
+  .box { flex-wrap: wrap; padding: .5rem 1rem 1rem; }
+  .box pre, .box button { flex: 1 0 100%; }
+  .box.error { padding-bottom: .5rem; }
+}
+
+/* Running text: docs, legal pages and fixes. */
+.prose { max-width: 46rem; }
+.wrap.prose { max-width: none; padding-top: 2.5rem; }
+.wrap.prose > * { max-width: 46rem; }
+.prose h2 { margin-top: 3.5rem; }
+.prose h3 { margin-top: 2rem; }
+.prose > * + * { margin-top: 1rem; }
+.prose > * + h2 { margin-top: 3.5rem; }
+.wrap.prose > :first-child { margin-top: 0; }
+.prose > * + h3 { margin-top: 2rem; }
+.prose ul { padding-left: 1.25rem; }
+.prose li + li { margin-top: .5rem; }
+.prose :not(pre) > code { padding: .1em .35em; border-radius: 3px; background: var(--panel); }
+.warning { padding: 1rem 1.25rem; border-radius: 6px; background: var(--sky); color: var(--on-sky); }
+.prose .box { align-items: start; }
+table { width: 100%; border-collapse: collapse; font-size: var(--s); }
+th, td { padding: .65rem 1rem .65rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+summary { min-height: 44px; padding-block: .6rem; cursor: pointer; }
+details { border-bottom: 1px solid var(--line); }
+details + details { margin-top: 0; }
+details .box { margin-bottom: 1rem; }
