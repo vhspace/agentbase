@@ -19,6 +19,8 @@ export default $config({
     };
   },
   async run() {
+    const { protectWhatHoldsData } = await import("./infra/safety/protect");
+    if ($app.stage === "prd") protectWhatHoldsData();
     // SST 4.2.0 lets any AWS account invoke a function that has a URL directly, with an event of its
     // own making (a false caller address, for one). Allow only calls that come through the URL.
     $transform(aws.lambda.Permission, (args) => {

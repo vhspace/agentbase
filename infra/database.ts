@@ -13,4 +13,7 @@ export const table = new sst.aws.Dynamo("AgentbaseTable", {
     "gsi2pk-gsi2sk-index": { hashKey: "gsi2pk", rangeKey: "gsi2sk" },
   },
   ttl: "ttl",
+  // DynamoDB refuses to delete the table while this is on, whoever asks. (SST turns on 35 days of
+  // point-in-time recovery by itself.)
+  deletionProtection: true,
 });
