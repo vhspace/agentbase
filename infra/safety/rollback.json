@@ -1,0 +1,7 @@
+{
+  "region": "us-east-1",
+  "functionPrefix": "agentbase-prd-McpServer",
+  "distributionId": "E3MFN0RZNPRDTS",
+  "codeBucket": "agentbase-prd-agentbasesiteassetsbucket-nndrbrna",
+  "url": "https://mcp.agentbase.tools/health"
+}

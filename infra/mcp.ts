@@ -8,6 +8,8 @@ export const mcpFn = new sst.aws.Function("McpServer", {
   url: true,
   timeout: "30 seconds",
   memory: "256 MB",
+  // Each deploy leaves a numbered copy for infra/safety/rollback.mjs to go back to in seconds.
+  versioning: true,
   nodejs: {
     install: [
       "@modelcontextprotocol/server",
