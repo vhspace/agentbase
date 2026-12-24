@@ -72,6 +72,10 @@ brings it back. The good and previous releases are git refs in this clone
 Rows and index entries from every earlier release must stay readable:
 `test/stored-data.test.ts` holds samples. New attributes are optional.
 
+The Claude Code plugin ships from `claude-plugin/` on main: merging a change
+there with a new version releases it, no deploy needed. Keep `package.json` and
+lockfiles out of that folder, or installs warn that parts may not work.
+
 ## Tests
 `test/stack` runs the whole service on localhost with only AWS replaced: the MCP
 server, the authorizer and the resolvers are the real code, on the deployed
@@ -99,7 +103,8 @@ in the logs.
 | Registry `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.vhspace/agentbase` | latest = server.json version |
 
 - Alarms: `aws cloudwatch describe-alarms --query 'MetricAlarms[].[AlarmName,StateValue]'`.
-  Seven: errors on the three Lambdas, AppSync 5xx, MCP CDN 5xx rate,
+  Eight: errors on the three Lambdas, AppSync 5xx, MCP CDN 5xx rate,
+  `ToolFailures` (tool calls that fail on our side),
   `LambdaThrottles` and `McpServerNoTraffic` (under 10 MCP invocations in an
   hour; crawlers alone never went below 105 in Nov 27 to Dec 11). If it fires
   with the other alarms quiet, check DNS, the certificate and CloudFront
@@ -217,14 +222,14 @@ SST upgrade, check that every `*` statement in `aws lambda get-policy` still has
 ## Data inventory
 | Data | Where | Why | Retention |
 | --- | --- | --- | --- |
-| Knowledge items, users, OAuth clients/codes | DynamoDB table `agentbase-prd-AgentbaseTableTable-nwoacfhe` | product | forever; codes and rate-limit rows TTL. Point-in-time recovery is on (35 days); no restore has been drilled |
+| Knowledge items, users, OAuth clients/codes | DynamoDB table `agentbase-prd-AgentbaseTableTable-nwoacfhe` | product | forever; codes and rate-limit rows TTL. Point-in-time recovery is on (35 days); the restore steps were drilled in another account with made-up data, never on this table (`infra/safety/README.md`) |
 | Anonymous item source IP and user agent | same table | abuse cleanup | with the item |
 | Embeddings | S3 Vectors | search | with the item |
 | Request logs | CloudWatch | ops | forever for the MCP server, authorizer and OAuth server (owner, 2026-12-23; matches the privacy page) |
 
 ## Vendors and costs
 AWS only (Lambda, AppSync, DynamoDB, Bedrock embeddings, S3 Vectors,
-CloudFront, Route 53). No budget set. Incident threshold: gross cost above
+CloudFront, Route 53). AWS budget `agentbase-prd-monthly` is $5. Incident threshold: gross cost above
 $10/month.
 
 ## Schedules

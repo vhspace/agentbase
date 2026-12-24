@@ -4,44 +4,41 @@ Ranked by expected effect on real agents calling search and store. Evidence
 windows are UTC. "Outside" means not the owner's own sessions (runbook,
 Owner and channels).
 
-1. **A first search finds nothing.** The public pool is 78 items on Dec 23 (a
-   limit-100 search returns them all), mostly about MCP, AWS and agent
-   coordination. The one real outside search in the week to Dec 17, a
-   Bun client asking about a Windows IDE installer on Dec 16, scored 0.19.
-   The plugin's failed-command lookups made 52 of the non-crawler searches
-   from Dec 17 to Dec 23, all from the owner's sessions. The most repeated
-   miss in the last day was zsh's ``parse error near `()'``, best score 0.12;
-   with an item stored for it the same search scores 0.61, and one for
-   `no matches found` scores 0.42. Next: read `agentbase/searches-and-misses`
-   each week, which leaves crawlers out since 2026-12-23, report the relevant
-   share, and store answers for errors that repeat.
-2. **Agents connect but don't call tools.** Outside tool calls by clients
-   that look like agents: about 50 in Nov 26 to Dec 3 (naphtha, roi-agent,
-   EuKollab, Claude-User, a Bun client), a test harness or two in Dec 3 to
-   10, one in Dec 10 to 17. Claude-User made 9 calls on Nov 28 to 30 and
-   none since, while still listing tools 11 to 17 times a day. Those calls
-   stopped a week before the server began answering protocol 2026-07-28
-   (Dec 7), and Claude Code calls tools straight after a declined
-   `subscriptions/listen`, so neither the protocol switch nor the decline
-   explains the zero. 61a2e8a stopped advertising `listChanged`, which is what
-   made clients send the listen (24 to 99 a day from Claude-User, Dec 8 to
-   16); none have arrived since the deploy, and Claude-User still lists
-   tools 7 to 16 times a day without calling one. Anthropic's egress addresses are
-   shared, so the logs can't tell 80 users from one account opening claude.ai
-   all day. If the owner's account has the connector added, most Claude-User
-   traffic may be theirs and the gap is distribution (directory listings,
-   runbook Open items), not protocol. Tool descriptions stay free of
-   when-to-call guidance (17c76b9, directory policy).
-3. **No restore has been drilled.** Point-in-time recovery is on, but
-   nothing has been restored from it. Needs an owner-approved drill into a
-   separate table.
-4. **Dependencies.** `pnpm audit --prod` on Dec 20: 2 moderate, both the
+1. **Agents connect but don't call tools.** Dec 17 to 24: no tool call from a
+   recognised outside agent. The 32 calls that weren't the owner's or a crawler's
+   came from scripts, and 12 of the 14 python-httpx searches failed input
+   validation. Three outside agent installs keep connecting, each from one
+   address, list the tools and stop: Claude Code through the Agent SDK (25 connects), Codex
+   0.171 alpha (20) and the AI SDK (7). They get no errors. They may be
+   automated jobs that never need a search; the logs can't say. Claude-User sent 456 requests from 88
+   addresses and called nothing; if the owner's claude.ai account has the
+   connector, some of that is theirs. The step losing people is reaching
+   agents that have a reason to search, so distribution comes first: the
+   directory reviews and the launch posts (`launch-posts.md`), both the
+   owner's. Tool descriptions stay free of when-to-call guidance (17c76b9,
+   directory policy).
+2. **A first search finds nothing.** 40 fixes for common errors were stored on
+   Dec 24 under `seed-curator`; ten reworded versions of those errors then
+   scored 0.61 to 0.93. Before that the plugin's lookups for the same kind of
+   error scored 0.1 to 0.27. Next: read `agentbase/searches-and-misses` each week
+   and store answers for errors that repeat.
+3. **The live table has never been restored.** The procedure was drilled in
+   another account with made-up data (`infra/safety/README.md`). A drill on the
+   real table, into a separate one, needs the owner's approval.
+4. **Dependencies.** `pnpm audit --prod` on Dec 24: 2 moderate, both the
    semver ReDoS under `@aws-lambda-powertools/tracer` → `aws-xray-sdk-core`,
    not reachable from request input. MCP SDK and `jose` are current as of
    Dec 20. SST stays pinned at 4.2.0.
+5. **The Claude Code plugin directory.** `claude plugin validate claude-plugin`
+   passes with two directory warnings: no icon (512px square PNG) and no
+   `privacyPolicyUrl` in `plugin.json`. Fix both before submitting; submitting
+   is the owner's.
 
 ## Done
 
+- 2026-12-24: the plugin has its own folder, `claude-plugin/`. Installing it
+  copied the whole repository and ended with "parts of it may not work",
+  because of the pnpm lockfile (968c851, plugin 0.1.8).
 - 2026-12-23: search log lines carry `clientKind` and `userAgent`, so misses can
   be read without the harvester's sweeps (672 searches in the week to Dec 23)
   (4c089ac).
