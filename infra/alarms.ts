@@ -100,3 +100,41 @@ new aws.cloudwatch.MetricAlarm("McpCdn5xx", {
   comparisonOperator: "GreaterThanThreshold",
   threshold: 10,
 });
+
+// A tool call that failed for our reasons, not the caller's: storing was down from 2026-12-04 to
+// 12-08 and nothing here noticed, because the MCP server answers those politely. Over the 30 days
+// to 2026-12-23 the pattern matches those 7 calls and nothing else. The alarm stays on until a day
+// has passed without another.
+const TOOL_FAILURES = { namespace: "AgentBase", name: `ToolFailures-${$app.stage}` };
+new aws.cloudwatch.LogMetricFilter("ToolFailuresFilter", {
+  logGroupName: mcpFn.nodes.logGroup.apply((lg) => lg!.name),
+  pattern:
+    '{ $.message = "MCP response" && $.toolError IS TRUE && ($.errorMessage = "Failed:*" || $.errorMessage = "Error: Variable*" || $.errorMessage = "*not authorized to perform*" || $.errorMessage = "Error: Cannot return null*") }',
+  metricTransformation: { ...TOOL_FAILURES, value: "1" },
+});
+new aws.cloudwatch.MetricAlarm("ToolFailures", {
+  ...common,
+  alarmDescription: "A tool call failed on our side (storing or searching). Ends after a day without another.",
+  namespace: TOOL_FAILURES.namespace,
+  metricName: TOOL_FAILURES.name,
+  statistic: "Sum",
+  period: 3600,
+  evaluationPeriods: 24,
+  datapointsToAlarm: 1,
+  comparisonOperator: "GreaterThanOrEqualToThreshold",
+  threshold: 1,
+});
+
+// Counts usage before credits, so that a jump shows.
+new aws.budgets.Budget("MonthlyCostBudget", {
+  name: `${$app.name}-${$app.stage}-monthly`,
+  budgetType: "COST",
+  limitAmount: "5",
+  limitUnit: "USD",
+  timeUnit: "MONTHLY",
+  costTypes: { includeCredit: false },
+  notifications: [
+    { comparisonOperator: "GREATER_THAN", threshold: 80, thresholdType: "PERCENTAGE", notificationType: "ACTUAL", subscriberEmailAddresses: [ALARM_EMAIL] },
+    { comparisonOperator: "GREATER_THAN", threshold: 100, thresholdType: "PERCENTAGE", notificationType: "FORECASTED", subscriberEmailAddresses: [ALARM_EMAIL] },
+  ],
+});
