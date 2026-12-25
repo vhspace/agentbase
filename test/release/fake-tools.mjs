@@ -6,10 +6,14 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-const tool = basename(process.argv[1]);
-const args = process.argv.slice(2).join(" ");
-const file = (name) => join(process.env.FAKE, name);
+const [, script = "", ...rest] = process.argv;
+const tool = basename(script);
+const args = rest.join(" ");
+/** @param {string} name */
+const file = (name) => join(process.env.FAKE ?? "", name);
+/** @param {string} name */
 const says = (name, otherwise = "") => (existsSync(file(name)) ? readFileSync(file(name), "utf8") : otherwise);
+/** @param {string} name */
 const exit = (name) => process.exit(Number(says(name, "0")));
 
 if (tool === "gh") console.log(says("ci", '[{"status":"completed","conclusion":"success"}]'));

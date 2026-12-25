@@ -22,12 +22,27 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
+/**
+ * @typedef {object} Release A numbered copy of the function, as Lambda describes it
+ * @property {string} Version
+ * @property {string} LastModified
+ * @property {string} CodeSha256
+ * @property {number} CodeSize
+ * @property {string} Handler
+ * @property {string} Runtime
+ * @property {number} MemorySize
+ * @property {number} Timeout
+ * @property {{ Variables?: Record<string, string> }} [Environment]
+ */
+
 const { region, functionPrefix, distributionId, codeBucket, url } = JSON.parse(
   readFileSync(process.env.ROLLBACK_CONFIG ?? new URL("rollback.json", import.meta.url), "utf8"),
 );
 const started = Date.now();
+/** @param {string} text */
 const say = (text) => console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)}s  ${text}`);
 const run = promisify(execFile);
+/** @param {string[]} args */
 const aws = async (...args) => {
   const { stdout } = await run("aws", [...args, "--region", region, "--output", "json"], {
     maxBuffer: 1 << 28,
@@ -45,16 +60,23 @@ if (
   process.exit(2);
 }
 
+/** @type {{ Functions: { FunctionName: string }[] }} */
 const { Functions } = await aws("lambda", "list-functions");
 const names = Functions.map((f) => f.FunctionName).filter((n) => n.startsWith(functionPrefix));
 if (names.length !== 1) throw new Error(`expected one function named ${functionPrefix}*, found ${names.length}`);
-const name = names[0];
+const [name = ""] = names;
+/** @type {Release[]} */
 const all = (await aws("lambda", "list-versions-by-function", "--function-name", name)).Versions;
 const live = all.find((v) => v.Version === "$LATEST");
-const versions = all.filter((v) => v !== live).sort((a, b) => b.Version - a.Version);
+if (!live) throw new Error(`${name} has no $LATEST version`);
+const versions = all.filter((v) => v !== live).sort((a, b) => +b.Version - +a.Version);
+/** @param {Release} v */
 const vars = (v) => v.Environment?.Variables ?? {};
+/** @param {Release} v */
 const settings = (v) => ({ Handler: v.Handler, Runtime: v.Runtime, MemorySize: v.MemorySize, Timeout: v.Timeout });
+/** @param {Release} a @param {Release} b */
 const same = (a, b) => a.CodeSha256 === b.CodeSha256;
+/** @param {Release} a @param {Release} b */
 const changedVars = (a, b) =>
   [...new Set([...Object.keys(vars(a)), ...Object.keys(vars(b))])].filter((k) => vars(a)[k] !== vars(b)[k]).sort();
 const current =

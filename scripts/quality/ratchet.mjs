@@ -62,7 +62,9 @@ function count({ maxLines, ignore = [], checks }) {
 
 /** @param {Counts} before @param {Counts} now */
 function compare(before, now) {
+  /** @type {string[]} */
   const worse = [];
+  /** @type {string[]} */
   const better = [];
   for (const file of new Set([...Object.keys(before), ...Object.keys(now)])) {
     for (const rule of new Set([...Object.keys(before[file] ?? {}), ...Object.keys(now[file] ?? {})])) {

@@ -20,11 +20,17 @@ const { values: options } = parseArgs({
   },
 });
 const site = options.site ?? (process.argv.some((a) => a.startsWith("--mcp")) ? undefined : "https://agentbase.tools");
+/** @param {string} path */
 const root = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const headers = { "user-agent": "agentbase-smoke-probe" };
+/** @param {string} url */
 const get = (url) => fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(20_000) });
 
+/**
+ * @param {string} method
+ * @param {{ name?: string, [key: string]: unknown }} params
+ */
 async function rpc(method, params = {}, version = "2025-06-18") {
   const modern = version >= "2026";
   const res = await fetch(options.mcp, {
@@ -57,9 +63,20 @@ async function rpc(method, params = {}, version = "2025-06-18") {
   if (!result) throw new Error(`${method} answered ${res.status} ${JSON.stringify(error)}`);
   return result;
 }
+/**
+ * @param {string} name
+ * @param {object} args
+ * @param {string} [version]
+ * @returns {Promise<string>} the text of the answer
+ */
 const call = async (name, args, version) =>
   (await rpc("tools/call", { name, arguments: args }, version)).content[0].text;
 
+/**
+ * @param {unknown} ok
+ * @param {string} message
+ * @returns {asserts ok}
+ */
 function expect(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -145,7 +162,7 @@ for (const [name, check] of Object.entries(checks)) {
     console.log(`ok    ${name} (${Date.now() - start} ms)`);
   } catch (err) {
     failed++;
-    console.log(`FAIL  ${name}: ${err.message}`);
+    console.log(`FAIL  ${name}: ${err instanceof Error ? err.message : err}`);
   }
 }
 if (failed) {

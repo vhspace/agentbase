@@ -19,9 +19,19 @@
     "isolatedModules": true,
     "noEmit": true,
     "allowJs": true,
+    "checkJs": true,
     "allowImportingTsExtensions": true
   },
-  // infra/ has its own config, tsconfig.infra.json.
-  "include": ["src", "test", "scripts", "packages/mcp/src", "packages/mcp/__tests__", "*.config.ts"],
+  // The rest of infra/ has its own config, tsconfig.infra.json.
+  "include": [
+    "src",
+    "test",
+    "scripts",
+    "claude-plugin",
+    "infra/safety/*.mjs",
+    "packages/mcp/src",
+    "packages/mcp/__tests__",
+    "*.config.ts"
+  ],
   "exclude": ["node_modules", ".sst", "sst.config.ts"]
 }

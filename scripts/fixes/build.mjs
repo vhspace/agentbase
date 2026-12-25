@@ -20,6 +20,20 @@ const SITE = "https://agentbase.tools";
 const MCP_URL = "https://mcp.agentbase.tools/mcp";
 const SNAPSHOT = join(here, "fixes.json");
 
+/**
+ * @typedef {object} Item What fixes.json holds
+ * @property {string} id
+ * @property {string} topic
+ * @property {string} title
+ * @property {string} error
+ * @property {string} summary
+ * @property {string[]} tags
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+/** @typedef {Item & { slug: string }} Fix */
+
+/** @type {Record<string, string>} */
 const TOPIC_NAMES = {
   "devops.aws": "AWS",
   "devops.docker": "Docker",
@@ -37,8 +51,10 @@ const TOPIC_NAMES = {
   "software.typescript": "TypeScript",
   "software.web.cors": "CORS",
 };
+/** @param {string} topic */
 const topicName = (topic) => TOPIC_NAMES[topic] ?? topic;
 
+/** @param {string} text */
 function escapeHtml(text) {
   return String(text)
     .replace(/&/g, "&amp;")
@@ -48,11 +64,15 @@ function escapeHtml(text) {
     .replace(/'/g, "&#39;");
 }
 
-/** Escaped text with `code` spans. Nothing else in the summary becomes markup. */
+/**
+ * Escaped text with `code` spans. Nothing else in the summary becomes markup.
+ * @param {string} text
+ */
 export function inlineCode(text) {
   return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
+/** @param {string} title */
 export function slugFor(title) {
   const slug = title
     .toLowerCase()
@@ -63,7 +83,11 @@ export function slugFor(title) {
   return slug.slice(0, 81).replace(/-[^-]*$/, "");
 }
 
-/** Slugs from titles, made unique with the item id's tail on a clash. */
+/**
+ * Slugs from titles, made unique with the item id's tail on a clash.
+ * @param {Item[]} fixes
+ * @returns {Fix[]}
+ */
 function withSlugs(fixes) {
   const seen = new Map();
   return fixes.map((fix) => {
@@ -74,12 +98,15 @@ function withSlugs(fixes) {
   });
 }
 
-/** The summary as paragraphs of two or three sentences; it is stored as one block. */
+/**
+ * The summary as paragraphs of two or three sentences; it is stored as one block.
+ * @param {string} summary
+ */
 export function paragraphs(summary) {
   const sentences = summary.split(/(?<=[a-z0-9)`'"][.:]) (?=[A-Z])/);
   const groups = [""];
   for (const sentence of sentences) {
-    if (groups.at(-1).length > 180) groups.push("");
+    if ((groups.at(-1) ?? "").length > 180) groups.push("");
     groups[groups.length - 1] += `${groups.at(-1) && " "}${sentence}`;
   }
   // `code` that spans a break would lose its backticks, so keep such text whole.
@@ -87,6 +114,7 @@ export function paragraphs(summary) {
   return (whole ? groups : [summary]).map((g) => `<p>${inlineCode(g)}</p>`).join("\n");
 }
 
+/** @param {string} summary */
 function description(summary) {
   const plain = summary.replace(/`/g, "");
   if (plain.length <= 155) return plain;
@@ -94,8 +122,10 @@ function description(summary) {
 }
 
 // JSON inside <script> must not be able to close the tag.
+/** @param {object} value */
 const jsonForScript = (value) => JSON.stringify(value, null, 2).replace(/</g, "\\u003c");
 
+/** @param {string} file */
 const asset = (file) =>
   readFileSync(join(here, file), "utf8")
     .trimEnd()
@@ -107,6 +137,7 @@ const NAV = [
   ["/docs/", "Docs"],
   ["/fixes/", "Fixes"],
 ];
+/** @param {string} path the page it goes on */
 const header = (path) => `<header>
   <a href="/">AgentBase</a>
   <nav aria-label="Site">
@@ -129,9 +160,13 @@ const PAGES = {
   "/terms/": "terms/index.html",
 };
 
-/** Puts the shared style (the first <style>), header, footer and copy script (the last <script>) into a page. */
+/**
+ * Puts the shared style (the first <style>), header, footer and copy script (the last <script>) into a page.
+ * @param {string} html
+ * @param {string} path
+ */
 function withShared(html, path) {
-  const swap = (text, pattern, part) => {
+  const swap = (/** @type {string} */ text, /** @type {RegExp} */ pattern, /** @type {string} */ part) => {
     if (!pattern.test(text)) throw new Error(`${path}: nothing matches ${pattern}`);
     return text.replace(pattern, () => part);
   };
@@ -141,6 +176,7 @@ function withShared(html, path) {
   return swap(html, /<script>(?:(?!<\/script>)[\s\S])*<\/script>(?=\s*<\/body>)/, SCRIPT);
 }
 
+/** @param {{ title: string, desc: string, path: string, jsonLd: object }} page */
 function head({ title, desc, path, jsonLd }) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -181,6 +217,7 @@ ${SCRIPT}
 </html>
 `;
 
+/** @param {Fix} fix */
 export function renderFix(fix) {
   const path = `/fixes/${fix.slug}`;
   const title = `${fix.title} | AgentBase`;
@@ -214,17 +251,22 @@ ${INSTALL}
 ${END}`;
 }
 
-/** A title without the tool's name in front, for lists that show it already. */
+/**
+ * A title without the tool's name in front, for lists that show it already.
+ * @param {string} title
+ * @param {string} name
+ */
 function shortTitle(title, name) {
   return title.toLowerCase().startsWith(`${name.toLowerCase()}: `) ? title.slice(name.length + 2) : title;
 }
 
+/** @param {Fix[]} fixes */
 function renderIndex(fixes) {
+  /** @type {Map<string, Fix[]>} */
   const byTopic = new Map();
   for (const fix of fixes) {
     const name = topicName(fix.topic);
-    if (!byTopic.has(name)) byTopic.set(name, []);
-    byTopic.get(name).push(fix);
+    byTopic.set(name, [...(byTopic.get(name) ?? []), fix]);
   }
   const topics = [...byTopic.keys()].sort((a, b) => a.localeCompare(b));
   const desc = `Causes and fixes for ${fixes.length} common developer errors (${topics.slice(0, 6).join(", ")} and more), from AgentBase, the shared knowledge base for AI agents.`;
@@ -235,10 +277,10 @@ function renderIndex(fixes) {
     url: `${SITE}/fixes/`,
     description: desc,
   };
-  const sections = topics
-    .map((name) => {
-      return byTopic
-        .get(name)
+  const sections = [...byTopic]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, group]) => {
+      return group
         .sort((a, b) => a.title.localeCompare(b.title))
         .map(
           (f) =>
@@ -261,6 +303,7 @@ ${INSTALL}
 ${END}`;
 }
 
+/** @param {Fix[]} fixes */
 function renderSitemap(fixes) {
   const urls = [
     ...Object.keys(PAGES).map((path) => SITE + path),
@@ -276,7 +319,11 @@ ${urls.map((u) => `  <url>\n    <loc>${escapeHtml(u)}</loc>\n  </url>`).join("\n
 
 const LLMS_START = "## Fixes";
 
-/** Replaces the Fixes section of llms.txt, or adds it at the end. */
+/**
+ * Replaces the Fixes section of llms.txt, or adds it at the end.
+ * @param {string} current
+ * @param {Fix[]} fixes
+ */
 function renderLlms(current, fixes) {
   const before = current.includes(`\n${LLMS_START}\n`)
     ? current.slice(0, current.indexOf(`\n${LLMS_START}\n`) + 1)
@@ -291,10 +338,14 @@ export function loadFixes() {
   return withSlugs(JSON.parse(readFileSync(SNAPSHOT, "utf8")));
 }
 
-/** Every file the build writes, by path relative to the repo root. */
+/**
+ * Every file the build writes, by path relative to the repo root.
+ * @param {Fix[]} fixes
+ * @param {string} llmsCurrent
+ */
 export function buildFiles(fixes, llmsCurrent) {
   const files = new Map();
-  for (const [path, file] of [...Object.entries(PAGES), ["/404", "404.html"]]) {
+  for (const [path, file] of Object.entries({ ...PAGES, "/404": "404.html" })) {
     files.set(`web/${file}`, withShared(readFileSync(join(root, "web", file), "utf8"), path));
   }
   // SST's router maps /fixes/<slug> to /fixes/<slug>/index.html below the top
@@ -306,6 +357,12 @@ export function buildFiles(fixes, llmsCurrent) {
   return files;
 }
 
+/**
+ * @param {string} token
+ * @param {string} name
+ * @param {object} args
+ * @returns {Promise<string>} the text of the answer
+ */
 async function mcpCall(token, name, args) {
   const res = await fetch(MCP_URL, {
     method: "POST",
@@ -318,12 +375,10 @@ async function mcpCall(token, name, args) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
   });
   let text = await res.text();
-  if (text.includes("data:"))
-    text = text
-      .split("\n")
-      .filter((l) => l.startsWith("data:"))
-      .pop()
-      .slice(5);
+  if (text.includes("data:")) {
+    const lines = text.split("\n").filter((l) => l.startsWith("data:"));
+    text = (lines.pop() ?? "").slice(5);
+  }
   const body = JSON.parse(text);
   if (body.error || body.result?.isError) throw new Error(`${name}: ${JSON.stringify(body.error ?? body.result)}`);
   return body.result.content[0].text;
@@ -333,6 +388,7 @@ async function refresh() {
   const token = process.env.AGENTBASE_TOKEN?.trim();
   if (!token) throw new Error("Set AGENTBASE_TOKEN to the seed-curator token to refresh.");
   const text = await mcpCall(token, "agentbase_list_knowledge", { limit: 100 });
+  /** @type {{ knowledgeId: string, topic: string, visibility: string, content: string, createdAt: string, updatedAt?: string }[]} */
   const items = JSON.parse(text.slice(text.indexOf("[")));
   if (items.length >= 100) throw new Error("100 or more items: add pagination before refreshing.");
   const fixes = items
@@ -358,6 +414,7 @@ async function refresh() {
 // The key file web/<key>.txt proves to IndexNow that we own the site.
 const INDEXNOW_KEY = "e0ee54d691ab55459327d38f8740137c";
 
+/** @param {Fix[]} fixes */
 async function ping(fixes) {
   const urlList = [
     ...Object.keys(PAGES).map((path) => SITE + path),

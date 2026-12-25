@@ -170,6 +170,7 @@ Did you mean to import &quot;./utils.js&quot;?</code></pre></div>
 <script>
     for (const box of document.querySelectorAll(".box:not(.error)")) {
       const code = box.querySelector("code");
+      if (!code) continue;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Copy";
@@ -179,7 +180,7 @@ Did you mean to import &quot;./utils.js&quot;?</code></pre></div>
         try {
           await navigator.clipboard.writeText(code.textContent);
         } catch {
-          getSelection().selectAllChildren(code);
+          getSelection()?.selectAllChildren(code);
           copied = document.execCommand("copy");
         }
         button.textContent = copied ? "Copied" : "Selected";

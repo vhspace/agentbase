@@ -14,10 +14,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [restored, live, flag, which] = process.argv.slice(2);
-if (!restored || !live || (flag && !(flag === "--put-back" && ["missing", "changed"].includes(which)))) {
+if (!restored || !live || (flag && !(flag === "--put-back" && ["missing", "changed"].includes(which ?? "")))) {
   console.error("usage: table-diff.mjs <restored> <live> [--put-back missing|changed]");
   process.exit(2);
 }
+/** @typedef {Record<string, unknown>} Row in DynamoDB's own JSON */
+
+/** @param {string[]} args */
 const aws = (...args) => {
   const out = execFileSync("aws", ["dynamodb", ...args, "--output", "json"], {
     encoding: "utf8",
@@ -26,24 +29,30 @@ const aws = (...args) => {
   });
   return out.trim() ? JSON.parse(out) : {};
 };
-const keyNames = aws("describe-table", "--table-name", live).Table.KeySchema.map((k) => k.AttributeName);
+/** @type {{ AttributeName: string }[]} */
+const keySchema = aws("describe-table", "--table-name", live).Table.KeySchema;
+const keyNames = keySchema.map((k) => k.AttributeName);
+/**
+ * The same value with its keys in order.
+ * @param {unknown} v
+ * @returns {unknown}
+ */
 const stable = (v) =>
   Array.isArray(v)
     ? v.map(stable)
     : v && typeof v === "object"
       ? Object.fromEntries(
-          Object.keys(v)
-            .sort()
-            .map((k) => [k, stable(v[k])]),
+          Object.entries(v)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([k, value]) => [k, stable(value)]),
         )
       : v;
-const rows = (table) =>
-  new Map(
-    aws("scan", "--table-name", table, "--consistent-read").Items.map((item) => [
-      JSON.stringify(keyNames.map((k) => item[k])),
-      item,
-    ]),
-  );
+/** @param {string} table */
+const rows = (table) => {
+  /** @type {Row[]} */
+  const items = aws("scan", "--table-name", table, "--consistent-read").Items;
+  return new Map(items.map((item) => [JSON.stringify(keyNames.map((k) => item[k])), item]));
+};
 
 const old = rows(restored);
 const now = rows(live);

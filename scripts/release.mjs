@@ -21,10 +21,16 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 
+/** @typedef {[program: string, ...args: string[]]} Command */
+/** @typedef {{ type: string, name: string }} Resource */
+/** @typedef {{ status: number | null, output: string, log: string }} SstRun `output` is what it printed, `log` its own full log */
+
 const STAGE = "prd";
 // Everything that knows about the deploy tool is these two commands, removals,
 // deployProblem and builtCode.
+/** @type {Command} */
 const DIFF = ["pnpm", "exec", "sst", "diff", "--stage", STAGE];
+/** @type {Command} */
 const DEPLOY = ["pnpm", "exec", "sst", "deploy", "--stage", STAGE];
 
 const { values: options, positionals } = parseArgs({
@@ -43,9 +49,14 @@ process.env.AWS_REGION ??= "us-east-1";
 const SECOND = Number(process.env.RELEASE_SECOND_MS ?? 1000);
 
 class Stop extends Error {}
+/** @param {string} text */
 const step = (text) => console.log(`\n== ${text}`);
 
-/** Run a command and return its output, or let it print for itself with `show`. */
+/**
+ * Run a command and return its output, or let it print for itself with `show`.
+ * @param {Command} command
+ * @param {{ cwd?: string, show?: boolean, check?: boolean }} [options]
+ */
 function run(command, { cwd = process.cwd(), show = false, check = true } = {}) {
   const [file, ...args] = command;
   const stdio = show ? "inherit" : "pipe";
@@ -60,6 +71,7 @@ function run(command, { cwd = process.cwd(), show = false, check = true } = {}) 
     throw new Stop(`${command.join(" ")} failed (exit ${status})\n${stdout ?? ""}${stderr ?? ""}`);
   return { status, stdout: (stdout ?? "").trim() };
 }
+/** @param {string[]} args */
 const git = (...args) => run(["git", ...args]).stdout;
 
 // Never deleted or replaced from here. A new table or bucket would be empty,
@@ -69,17 +81,24 @@ const PRECIOUS =
 // Replaced whenever code changes: the uploaded zips, and the site's empty build step.
 const ROUTINE = /^(aws:s3:BucketObjectv2|command:local:Command)$/;
 
-/** Run the deploy tool, showing and returning what it prints, plus its own full log. */
+/**
+ * Run the deploy tool, showing and returning what it prints, plus its own full log.
+ * @param {Command} command
+ * @param {string} dir
+ * @returns {Promise<SstRun>}
+ */
 async function sst([file, ...args], dir) {
   const log = join(dir, ".sst/log/pulumi.log");
   rmSync(log, { force: true });
   const child = spawn(file, args, { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
-  for (const [from, to] of [
+  /** @type {[import("node:stream").Readable, NodeJS.WriteStream][]} */
+  const pipes = [
     [child.stdout, process.stdout],
     [child.stderr, process.stderr],
-  ]) {
-    from.setEncoding("utf8").on("data", (text) => {
+  ];
+  for (const [from, to] of pipes) {
+    from.setEncoding("utf8").on("data", (/** @type {string} */ text) => {
       output += text;
       to.write(text);
     });
@@ -92,9 +111,13 @@ async function sst([file, ...args], dir) {
   };
 }
 
-/** The resources a deploy would delete or replace. */
+/**
+ * The resources a deploy would delete or replace.
+ * @param {SstRun} diff
+ * @returns {Resource[]}
+ */
 function removals({ status, log }) {
-  const found = [...log.matchAll(/^ (?:\+-|- ) +(\S+) (\S+) (?:replace|delete)/gm)].map(([, type, name]) => ({
+  const found = [...log.matchAll(/^ (?:\+-|- ) +(\S+) (\S+) (?:replace|delete)/gm)].map(([, type = "", name = ""]) => ({
     type,
     name,
   }));
@@ -115,6 +138,7 @@ function removals({ status, log }) {
   return found;
 }
 
+/** @param {string} dir */
 async function guardDiff(dir) {
   step("Infrastructure diff");
   const removed = removals(await sst(DIFF, dir)).filter((r) => !ROUTINE.test(r.type));
@@ -130,9 +154,13 @@ async function guardDiff(dir) {
     throw new Stop(`This would delete or replace ${list(unexpected)}. If that is intended, add ${flags}`);
   }
 }
+/** @param {Resource[]} resources */
 const list = (resources) => resources.map((r) => `${r.name} (${r.type})`).join(", ");
 
-/** Why a deploy that may have said "Complete" didn't work, if it didn't. */
+/**
+ * Why a deploy that may have said "Complete" didn't work, if it didn't.
+ * @param {SstRun} deploy
+ */
 function deployProblem({ status, output, log }) {
   if (status !== 0) return `it exited with ${status}`;
   if (!/✓\s+(Complete|No changes)/.test(output)) return "it never said Complete";
@@ -140,7 +168,10 @@ function deployProblem({ status, output, log }) {
   return line ? `its log has an error: ${line.trim()}` : undefined;
 }
 
-/** The hash AWS should report for each function that was just built. */
+/**
+ * The hash AWS should report for each function that was just built.
+ * @param {string} dir
+ */
 function builtCode(dir) {
   const artifacts = join(dir, ".sst/artifacts");
   return readdirSync(artifacts)
@@ -149,6 +180,7 @@ function builtCode(dir) {
     .map(({ name, zip }) => ({ name, sha: createHash("sha256").update(readFileSync(zip)).digest("base64") }));
 }
 
+/** @param {string} dir */
 async function verifyCode(dir) {
   step("Is the new code live?");
   const built = builtCode(dir);
@@ -182,6 +214,7 @@ const firing = () =>
     .stdout.split(/\s+/)
     .filter(Boolean);
 
+/** @param {string[]} before the alarms that were already on */
 async function watch(before) {
   const minutes = Number(options.watch);
   step(`Watching the alarms for ${minutes} minutes`);
@@ -194,7 +227,11 @@ async function watch(before) {
   console.log("Quiet.");
 }
 
-/** Deploy the checkout in `dir` and make sure it works. */
+/**
+ * Deploy the checkout in `dir` and make sure it works.
+ * @param {string} dir
+ * @param {string} commit
+ */
 async function ship(dir, commit) {
   const alarmsBefore = firing();
   if (alarmsBefore.length) console.log(`Already in alarm: ${alarmsBefore.join(", ")}`);
@@ -212,6 +249,7 @@ async function ship(dir, commit) {
   git("update-ref", "refs/releases/good", commit);
 }
 
+/** @param {"good" | "previous"} name */
 const released = (name) =>
   run(["git", "rev-parse", "--verify", "--quiet", `refs/releases/${name}`], { check: false }).stdout;
 
@@ -289,11 +327,16 @@ async function rollback(target = released("previous")) {
   );
 }
 
+/**
+ * @param {string} previous
+ * @param {() => Promise<void>} work
+ */
 async function withRollbackAdvice(previous, work) {
   try {
     await work();
   } catch (err) {
-    err.message += `\n\nProduction may be running the new code. To go back: pnpm rollback ${previous ? previous.slice(0, 9) : "<commit>"}`;
+    if (err instanceof Error)
+      err.message += `\n\nProduction may be running the new code. To go back: pnpm rollback ${previous ? previous.slice(0, 9) : "<commit>"}`;
     throw err;
   }
 }
@@ -304,6 +347,7 @@ try {
   else if (command === "release") await release();
   else throw new Stop(`Unknown command ${command}. Use release or rollback.`);
 } catch (err) {
-  console.error(`\nSTOPPED: ${err instanceof Stop ? err.message : err.stack}`);
+  const why = err instanceof Stop ? err.message : err instanceof Error ? err.stack : err;
+  console.error(`\nSTOPPED: ${why}`);
   process.exit(1);
 }

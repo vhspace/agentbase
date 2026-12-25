@@ -1,5 +1,6 @@
 for (const box of document.querySelectorAll(".box:not(.error)")) {
   const code = box.querySelector("code");
+  if (!code) continue;
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Copy";
@@ -9,7 +10,7 @@ for (const box of document.querySelectorAll(".box:not(.error)")) {
     try {
       await navigator.clipboard.writeText(code.textContent);
     } catch {
-      getSelection().selectAllChildren(code);
+      getSelection()?.selectAllChildren(code);
       copied = document.execCommand("copy");
     }
     button.textContent = copied ? "Copied" : "Selected";

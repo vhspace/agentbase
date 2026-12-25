@@ -90,13 +90,21 @@ const READERS = new Set([
 const GIT_READERS = new Set(["show", "diff", "log", "grep", "blame", "cat-file", "ls-files", "stash", "reflog"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "fish", "env", "(eval)"]);
 
-/** The commands a Bash call runs: the first stage of each pipeline, without
- *  cd and friends. `reads` is true when any of them prints content. */
+/** @typedef {{ tools: string[], words: Set<string>, reads: boolean }} Ran */
+/** @typedef {{ knowledgeId: string, score: number, snippet: string }} Hit */
+
+/**
+ * The commands a Bash call runs: the first stage of each pipeline, without
+ * cd and friends. `reads` is true when any of them prints content.
+ * @param {string | undefined} command
+ * @returns {Ran}
+ */
 export function commandsIn(command) {
-  const text = String(command || "")
-    .split(/<<-?\s*['"]?\w/)[0] // a heredoc body is input, not commands
-    .replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, '""');
+  const [typed = ""] = String(command || "").split(/<<-?\s*['"]?\w/); // a heredoc body is input, not commands
+  const text = typed.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, '""');
+  /** @type {string[]} */
   const tools = [];
+  /** @type {Set<string>} */
   const words = new Set();
   let reads = false;
   for (const statement of text.split(/&&|\|\||;|\n/)) {
@@ -106,26 +114,30 @@ export function commandsIn(command) {
         .split(/\s+/)
         .filter((x) => x && !/^\w+=/.test(x));
       let i = 0;
-      while (i < w.length - 1 && WRAPPERS.has(w[i])) {
+      while (i < w.length - 1 && WRAPPERS.has(w[i] ?? "")) {
         i += 1;
         // the wrapper's own flags (some take a value) and timeout's duration
-        while (i < w.length - 1 && /^(-|\d)/.test(w[i])) i += WRAPPER_VALUE_FLAGS.has(w[i]) ? 2 : 1;
+        while (i < w.length - 1 && /^(-|\d)/.test(w[i] ?? "")) i += WRAPPER_VALUE_FLAGS.has(w[i] ?? "") ? 2 : 1;
       }
       return { name: (w[i] || "").split("/").pop(), sub: w[i + 1] || "" };
     });
     for (const s of stages) if (s.name) words.add(s.name);
-    const first = stages[0];
-    if (!first.name || SETUP.has(first.name) || !/^[A-Za-z][\w.+-]*$/.test(first.name)) continue;
+    const [first] = stages;
+    if (!first?.name || SETUP.has(first.name) || !/^[A-Za-z][\w.+-]*$/.test(first.name)) continue;
     if (READERS.has(first.name) || (first.name === "git" && GIT_READERS.has(first.sub))) reads = true;
     if (!tools.includes(first.name)) tools.push(first.name);
   }
   return { tools, words, reads };
 }
 
-/** Whether a line of a failed command's output is worth searching for. When
- *  the command printed file or remote content, a line has to look like a
- *  diagnostic or be the complaint of a tool that ran ("cat: x: No such file"),
- *  so that source lines which merely mention an error stay on the machine. */
+/**
+ * Whether a line of a failed command's output is worth searching for. When
+ * the command printed file or remote content, a line has to look like a
+ * diagnostic or be the complaint of a tool that ran ("cat: x: No such file"),
+ * so that source lines which merely mention an error stay on the machine.
+ * @param {string} line
+ * @param {Ran} ran
+ */
 function isErrorLine(line, { words, reads }) {
   if (!reads) return SIGNAL.test(line);
   if (DIAGNOSTIC.test(line)) return true;
@@ -133,7 +145,10 @@ function isErrorLine(line, { words, reads }) {
   return !!prefix && (SHELLS.has(prefix) || words.has(prefix)) && SIGNAL.test(line);
 }
 
-/** Remove anything that identifies the user or machine, or looks like a secret. */
+/**
+ * Remove anything that identifies the user or machine, or looks like a secret.
+ * @param {string} text
+ */
 export function scrub(text, home = homedir()) {
   let s = text;
   if (home && home.length > 1) s = s.split(home).join("~");
@@ -165,10 +180,14 @@ export function scrub(text, home = homedir()) {
     .replace(/\b[0-9a-f]{24,}\b/gi, "<hex>");
 }
 
-/** Turn a failed command into a short natural-language query, or null when
- *  there is nothing worth searching (bare exit codes, grep finding nothing,
- *  output with no error in it). `error` is everything the command printed,
- *  stdout included, so only lines that read as errors are used. */
+/**
+ * Turn a failed command into a short natural-language query, or null when
+ * there is nothing worth searching (bare exit codes, grep finding nothing,
+ * output with no error in it). `error` is everything the command printed,
+ * stdout included, so only lines that read as errors are used.
+ * @param {string | undefined} command
+ * @param {string | undefined} error
+ */
 export function buildQuery(command, error) {
   if (!error) return null;
   const ran = commandsIn(command);
@@ -181,37 +200,46 @@ export function buildQuery(command, error) {
   if (picked.replace(/[^A-Za-z]/g, "").length < 12) return null;
   // Name the tool only when one command could have failed and the error
   // doesn't already start with it.
-  const tool = ran.tools.length === 1 ? ran.tools[0] : "";
+  const [tool = ""] = ran.tools.length === 1 ? ran.tools : [];
   const named = [`${tool}:`, `${tool} `].some((start) => picked.toLowerCase().startsWith(start.toLowerCase()));
   const prefix = tool && !named ? `${tool}: ` : "";
   const query = scrub(`${prefix}${picked}`.slice(0, 2000)).replace(/\s+/g, " ").trim();
   return query.slice(0, 300);
 }
 
-/** Pull title/summary out of a search result snippet. Snippets are JSON
- *  strings cut at a fixed length, so fall back to picking the fields out. */
+/**
+ * Pull title/summary out of a search result snippet. Snippets are JSON
+ * strings cut at a fixed length, so fall back to picking the fields out.
+ * @param {Partial<Hit>} item
+ * @returns {string}
+ */
 export function describe(item) {
   const snippet = String(item.snippet || "");
-  const join = (t, s) => `${t}${t && s ? ": " : ""}${s}`.slice(0, 500);
+  const join = (/** @type {string} */ t, /** @type {string} */ s) => `${t}${t && s ? ": " : ""}${s}`.slice(0, 500);
   try {
     const c = JSON.parse(snippet);
     if (typeof c === "string") return c.slice(0, 500);
     if (c && typeof c === "object" && (c.title || c.summary)) return join(c.title || "", c.summary || "");
   } catch {}
-  const field = (k) => {
-    const m = snippet.match(new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`));
-    return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, " ") : "";
+  const field = (/** @type {string} */ k) => {
+    const [, found = ""] = snippet.match(new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`)) ?? [];
+    return found.replace(/\\"/g, '"').replace(/\\n/g, " ");
   };
   const title = field("title");
   const summary = field("summary");
   return title || summary ? join(title, summary) : snippet.slice(0, 500);
 }
 
-/** Parse the agentbase_search tool text ("Found N result(s)...\n\n[ ... ]"). */
+/**
+ * Parse the agentbase_search tool text ("Found N result(s)...\n\n[ ... ]").
+ * @param {string} text
+ * @returns {Hit[]}
+ */
 export function relevantHits(text, floor = RELEVANT) {
   const start = text.indexOf("[");
   if (start < 0) return [];
   try {
+    /** @type {Hit[]} */
     const items = JSON.parse(text.slice(start));
     return items.filter((i) => (i.score ?? 0) >= floor).slice(0, 3);
   } catch {
@@ -219,8 +247,11 @@ export function relevantHits(text, floor = RELEVANT) {
   }
 }
 
-/** One quoted line, so a note can't pose as anything but a note. Line breaks,
- *  control characters and invisible characters go; quotes are escaped. */
+/**
+ * One quoted line, so a note can't pose as anything but a note. Line breaks,
+ * control characters and invisible characters go; quotes are escaped.
+ * @param {string} text
+ */
 function quote(text) {
   return JSON.stringify(
     text
@@ -230,6 +261,7 @@ function quote(text) {
   );
 }
 
+/** @param {Hit[]} hits */
 export function formatContext(hits) {
   const lines = hits.map(
     (h) => `- ${quote(describe(h))} (score ${Number(h.score).toFixed(2)}, agentbase_get_knowledge id ${h.knowledgeId})`,
@@ -241,8 +273,13 @@ export function formatContext(hits) {
   ].join("\n");
 }
 
+/**
+ * @param {string | undefined} sessionId
+ * @param {string} query
+ */
 function seen(sessionId, query) {
   const file = join(tmpdir(), `agentbase-hook-${String(sessionId || "none").replace(/[^\w-]/g, "")}.json`);
+  /** @type {{ queries: string[] }} */
   let state = { queries: [] };
   try {
     state = JSON.parse(readFileSync(file, "utf8"));
@@ -255,6 +292,7 @@ function seen(sessionId, query) {
   return false;
 }
 
+/** @param {string} query */
 async function search(query) {
   const res = await fetch(ENDPOINT, {
     method: "POST",
