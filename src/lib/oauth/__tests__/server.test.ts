@@ -184,6 +184,16 @@ describe("registration", () => {
 });
 
 describe("authorization", () => {
+  it("takes an empty scope as no scope, and refuses one it doesn't know", async () => {
+    const { client_id } = await registerClient();
+    const ask = (scope: string) =>
+      server.handle(
+        req("GET", "/authorize", { query: { ...AUTHZ(client_id, "http://localhost:3456/callback"), scope } }),
+      );
+    expect((await ask("")).status).toBe(200);
+    expect(must((await ask("admin")).headers.location, "a redirect")).toContain("error=invalid_scope");
+  });
+
   it("refuses to redirect to an unregistered redirect_uri", async () => {
     const { client_id } = await registerClient();
     const res = await server.handle(

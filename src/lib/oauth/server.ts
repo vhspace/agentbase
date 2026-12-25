@@ -267,7 +267,8 @@ export class OAuthServer {
       return fail("invalid_request", "code_challenge (S256) is required");
     if ((q.get("code_challenge_method") ?? "S256") !== "S256")
       return fail("invalid_request", "code_challenge_method must be S256");
-    const scope = q.get("scope");
+    // Some clients send it empty, which means the same as leaving it out.
+    const scope = q.get("scope") || undefined;
     if (scope?.split(" ").some((s) => !SCOPES.includes(s)))
       return fail("invalid_scope", `Supported scopes: ${SCOPES.join(" ")}`);
     return { ok: true, client, redirectUri, codeChallenge: challenge };

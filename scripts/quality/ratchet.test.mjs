@@ -68,3 +68,12 @@ test("a checker that breaks is not a clean run", () => {
   write("errors.txt", "error TS5083: Cannot read file");
   assert.notEqual(run("--init").status, 0);
 });
+
+test("fails outside a git repo instead of finding no files", () => {
+  const { write, run } = repo();
+  assert.equal(run("--init").status, 0);
+  write(".git/HEAD", "broken");
+  const { status, out } = run();
+  assert.equal(status, 1);
+  assert.match(out, /git ls-files failed/);
+});

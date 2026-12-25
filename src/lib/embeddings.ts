@@ -142,7 +142,11 @@ export async function queryVectors(
   );
 
   // S3 Vectors returns cosine distance; convert to similarity so higher = better
-  return (response.vectors ?? []).flatMap(({ key, distance }) => (key ? [{ key, score: 1 - (distance ?? 1) }] : []));
+  return (response.vectors ?? []).flatMap(({ key, distance }) => {
+    if (key) return [{ key, score: 1 - (distance ?? 1) }];
+    logger.warn("Vector search returned a match without a key");
+    return [];
+  });
 }
 
 export async function deleteVector(knowledgeId: string): Promise<void> {

@@ -49,7 +49,9 @@ function count({ maxLines, ignore = [], checks }) {
     if (status !== 0 && found.length === 0) throw new Error(`${command.join(" ")} failed\n${stdout}${stderr}`);
     for (const [file = "", rule = ""] of found) add(file, rule);
   }
-  const files = run(["git", "ls-files", "--cached", "--others", "--exclude-standard"]).stdout.split("\n");
+  const listed = run(["git", "ls-files", "--cached", "--others", "--exclude-standard"]);
+  if (listed.status !== 0) throw new Error(`git ls-files failed\n${listed.stderr}`);
+  const files = listed.stdout.split("\n");
   for (const file of new Set(files)) {
     if (!CODE.test(file) || ignore.some((path) => file.startsWith(path)) || !existsSync(file)) continue;
     const lines = readFileSync(file, "utf8").split("\n").length - 1;

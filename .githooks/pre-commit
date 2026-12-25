@@ -1,3 +1,9 @@
 #!/bin/sh
 # Lint and format of the staged files only. `pnpm check` runs everything.
+# Biome reads the files on disk, so what is staged has to be what is there.
+partly=$(git status --porcelain | sed -n 's/^[ACMR]M //p')
+if [ -n "$partly" ]; then
+  printf 'Staged, but changed again since. Stage or stash the rest first:\n%s\n' "$partly" >&2
+  exit 1
+fi
 exec pnpm exec biome check --staged --error-on-warnings --no-errors-on-unmatched
