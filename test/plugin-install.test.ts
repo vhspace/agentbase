@@ -1,5 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,7 +40,7 @@ afterAll(async () => {
 });
 
 /** Run an event's hook the way Claude Code does. */
-function hook(event: string, input: unknown = {}, endpoint = stack.mcpUrl) {
+function hook(event: string, input: unknown = {}, endpoint = stack.mcpUrl, settings: Record<string, string> = {}) {
   const { command } = json("hooks/hooks.json").hooks[event][0].hooks[0];
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
     const child = spawn("sh", ["-c", command], {
@@ -49,6 +51,7 @@ function hook(event: string, input: unknown = {}, endpoint = stack.mcpUrl) {
         TMPDIR: plugin,
         CLAUDE_PLUGIN_ROOT: plugin,
         AGENTBASE_MCP_URL: endpoint,
+        ...settings,
       },
     });
     let stdout = "";
@@ -98,6 +101,33 @@ it("stays silent when nothing matches or the server is down", async () => {
     "http://127.0.0.1:9/mcp",
   );
   expect(down).toEqual(silent);
+});
+
+// README.md and the docs page promise both. The lookup sends error text off the machine.
+it("sends nothing when switched off, and at most 8 lookups a session", async () => {
+  const sent: string[] = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    sent.push(JSON.parse(body).params.arguments.query);
+    res.end("{}");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
+  const fail = (text: string, session: string, settings = {}) =>
+    hook("PostToolUseFailure", failure(`Error: ${text}`, session), url, settings);
+  try {
+    expect(await fail("the widget exploded", "off", { AGENTBASE_AUTO_SEARCH: "0" })).toEqual(silent);
+    expect(sent).toEqual([]);
+
+    for (let i = 1; i <= 10; i++) await fail(`widget ${i} exploded`, "busy");
+    expect(sent).toHaveLength(8);
+    await fail("widget 1 exploded", "another");
+    await fail("widget 1 exploded", "another");
+    expect(sent.slice(8)).toEqual(["pnpm: Error: widget 1 exploded"]);
+  } finally {
+    server.close();
+  }
 });
 
 // With a package.json and a pnpm lockfile beside it, Claude Code ends the
