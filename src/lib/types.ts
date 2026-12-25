@@ -1,4 +1,4 @@
-export type Visibility = "public" | "private";
+type Visibility = "public" | "private";
 
 export type ErrorCode =
   | "AUTH_FAILED"
@@ -9,11 +9,6 @@ export type ErrorCode =
   | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"
   | "SERVICE_UNAVAILABLE";
-
-export interface AuthContext {
-  userId: string;
-  username: string;
-}
 
 export interface RegisterUserInput {
   username: string;
@@ -52,21 +47,4 @@ export interface SearchResult {
   language: string;
   score: number;
   snippet: string;
-}
-
-export interface KnowledgeConnection {
-  items: KnowledgeItem[];
-  nextToken?: string;
-}
-
-export interface KnowledgeItem {
-  knowledgeId: string;
-  userId: string;
-  topic: string;
-  contentType: string;
-  content: unknown;
-  language: string;
-  visibility: Visibility;
-  createdAt: string;
-  updatedAt: string;
 }

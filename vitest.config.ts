@@ -10,9 +10,4 @@ export default defineConfig({
     hookTimeout: 30_000,
     include: ["src/**/*.test.ts", "test/**/*.test.ts"],
   },
-  resolve: {
-    alias: {
-      "@": "./src",
-    },
-  },
 });

@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  "treatConfigHintsAsErrors": true,
+  "workspaces": {
+    ".": {
+      // Lambda handlers are found through infra/, and test files through vitest. These are run by
+      // hand (infra/safety/README.md, infra/secrets.ts), or read as text into every page (copy.mjs).
+      "entry": ["infra/safety/*.mjs", "scripts/oauth-signing-key.mjs", "scripts/fixes/copy.mjs"]
+    }
+  }
+}

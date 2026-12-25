@@ -142,8 +142,8 @@ The MCP server and backend infrastructure are open source. See [`packages/mcp`](
 
 ## Working on it
 
-`pnpm check` runs everything CI and a release need: Biome (lint and format), the strict compiler, the
-ratchet and the tests. `pnpm fix` applies what Biome can fix. `pnpm install` turns on a pre-commit hook
+`pnpm check` runs everything CI and a release need: Biome (lint and format), knip (dead files, exports
+and dependencies), the strict compiler, the ratchet and the tests. `pnpm fix` applies what Biome can fix. `pnpm install` turns on a pre-commit hook
 that checks the staged files.
 
 The ratchet keeps problems from growing. `scripts/quality/ratchet.json` lists files over 600 lines, and

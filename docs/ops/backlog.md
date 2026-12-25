@@ -25,10 +25,8 @@ Owner and channels).
 3. **The live table has never been restored.** The procedure was drilled in
    another account with made-up data (`infra/safety/README.md`). A drill on the
    real table, into a separate one, needs the owner's approval.
-4. **Dependencies.** `pnpm audit --prod` on Dec 24: 2 moderate, both the
-   semver ReDoS under `@aws-lambda-powertools/tracer` → `aws-xray-sdk-core`,
-   not reachable from request input. MCP SDK and `jose` are current as of
-   Dec 20. SST stays pinned at 4.2.0.
+4. **Dependencies.** `pnpm audit --prod` on Dec 24: nothing known.
+   MCP SDK and `jose` are current as of Dec 20. SST stays pinned at 4.2.0.
 5. **The Claude Code plugin directory.** `claude plugin validate claude-plugin`
    passes with two directory warnings: no icon (512px square PNG) and no
    `privacyPolicyUrl` in `plugin.json`. Fix both before submitting; submitting

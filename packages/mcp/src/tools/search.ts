@@ -30,7 +30,7 @@ const bestOf = (hits: Hit[]) => hits.reduce((m, r) => Math.max(m, rounded(r.scor
  *  about 2,000 tokens and answer nothing. The Claude Code plugin parses the
  *  JSON array from the first "[" (claude-plugin/scripts/error-search.mjs), so keep "[" out
  *  of the text above it. */
-export function formatResults(results: Hit[], missedTopic?: string): string {
+function formatResults(results: Hit[], missedTopic?: string): string {
   const hits = results.filter((r) => rounded(r.score) >= RELEVANCE_FLOOR);
   const elsewhere = missedTopic
     ? `No close match under topic ${missedTopic.replace(/[[\]]/g, "")}, so all topics were searched. `

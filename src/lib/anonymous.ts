@@ -10,8 +10,8 @@ export const ANONYMOUS_USERNAME = "anonymous";
 // headers. They count only when the authorizer saw FORWARD_KEY_HEADER carry
 // the shared InternalForwardKey secret (resolverContext.forwarded === "1");
 // anyone calling GraphQL directly can set them to anything.
-export const CLIENT_IP_HEADER = "x-agentbase-client-ip";
-export const CLIENT_UA_HEADER = "x-agentbase-user-agent";
+const CLIENT_IP_HEADER = "x-agentbase-client-ip";
+const CLIENT_UA_HEADER = "x-agentbase-user-agent";
 export const FORWARD_KEY_HEADER = "x-agentbase-forward-key";
 
 // Flood limits. Fixed one-hour windows unless noted.
@@ -82,6 +82,3 @@ export function addressKey(ip: string): string {
     .map((g) => g.replace(/^0+(?=.)/, ""))
     .join(":");
 }
-
-// Kept for older imports.
-export const ANONYMOUS_STORE_LIMIT_PER_HOUR = LIMITS.anonStorePerIp;

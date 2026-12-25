@@ -60,7 +60,7 @@ async function ensureVectorIndex(): Promise<void> {
   vectorIndexReady = true;
 }
 
-export async function generateEmbedding(text: string): Promise<number[]> {
+async function generateEmbedding(text: string): Promise<number[]> {
   const body = JSON.stringify({
     inputText: text,
     dimensions: DIMENSIONS,

@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const SITE = "https://agentbase.tools";
 const MCP_URL = "https://mcp.agentbase.tools/mcp";
-export const SNAPSHOT = join(here, "fixes.json");
+const SNAPSHOT = join(here, "fixes.json");
 
 const TOPIC_NAMES = {
   "devops.aws": "AWS",
@@ -37,9 +37,9 @@ const TOPIC_NAMES = {
   "software.typescript": "TypeScript",
   "software.web.cors": "CORS",
 };
-export const topicName = (topic) => TOPIC_NAMES[topic] ?? topic;
+const topicName = (topic) => TOPIC_NAMES[topic] ?? topic;
 
-export function escapeHtml(text) {
+function escapeHtml(text) {
   return String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -64,7 +64,7 @@ export function slugFor(title) {
 }
 
 /** Slugs from titles, made unique with the item id's tail on a clash. */
-export function withSlugs(fixes) {
+function withSlugs(fixes) {
   const seen = new Map();
   return fixes.map((fix) => {
     let slug = slugFor(fix.title);
@@ -122,7 +122,7 @@ const FOOTER = `<footer class="wrap">
 </footer>`;
 
 // Written by hand in web/. The build only refreshes the parts every page shares.
-export const PAGES = {
+const PAGES = {
   "/": "index.html",
   "/docs/": "docs/index.html",
   "/privacy/": "privacy/index.html",
@@ -130,7 +130,7 @@ export const PAGES = {
 };
 
 /** Puts the shared style (the first <style>), header, footer and copy script (the last <script>) into a page. */
-export function withShared(html, path) {
+function withShared(html, path) {
   const swap = (text, pattern, part) => {
     if (!pattern.test(text)) throw new Error(`${path}: nothing matches ${pattern}`);
     return text.replace(pattern, () => part);
@@ -215,11 +215,11 @@ ${END}`;
 }
 
 /** A title without the tool's name in front, for lists that show it already. */
-export function shortTitle(title, name) {
+function shortTitle(title, name) {
   return title.toLowerCase().startsWith(`${name.toLowerCase()}: `) ? title.slice(name.length + 2) : title;
 }
 
-export function renderIndex(fixes) {
+function renderIndex(fixes) {
   const byTopic = new Map();
   for (const fix of fixes) {
     const name = topicName(fix.topic);
@@ -261,7 +261,7 @@ ${INSTALL}
 ${END}`;
 }
 
-export function renderSitemap(fixes) {
+function renderSitemap(fixes) {
   const urls = [
     ...Object.keys(PAGES).map((path) => SITE + path),
     `${SITE}/fixes/`,
@@ -277,7 +277,7 @@ ${urls.map((u) => `  <url>\n    <loc>${escapeHtml(u)}</loc>\n  </url>`).join("\n
 const LLMS_START = "## Fixes";
 
 /** Replaces the Fixes section of llms.txt, or adds it at the end. */
-export function renderLlms(current, fixes) {
+function renderLlms(current, fixes) {
   const before = current.includes(`\n${LLMS_START}\n`)
     ? current.slice(0, current.indexOf(`\n${LLMS_START}\n`) + 1)
     : current.replace(/\n*$/, "\n\n");

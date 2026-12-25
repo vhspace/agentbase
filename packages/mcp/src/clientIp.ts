@@ -1,8 +1,8 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 
-export const EDGE_KEY_HEADER = "x-agentbase-edge-key";
+const EDGE_KEY_HEADER = "x-agentbase-edge-key";
 
-export const VIEWER_IP_HEADER = "x-agentbase-viewer-ip";
+const VIEWER_IP_HEADER = "x-agentbase-viewer-ip";
 
 /**
  * The caller's address, in a form a client can't forge.

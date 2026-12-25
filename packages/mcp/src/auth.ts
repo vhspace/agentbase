@@ -36,7 +36,7 @@ function looksLikeJwt(token: string): boolean {
   }
 }
 
-export interface TokenPayload {
+interface TokenPayload {
   priv: JWK;
   pub: JWK;
 }

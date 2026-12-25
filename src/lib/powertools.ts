@@ -1,10 +1,5 @@
 import { Logger } from "@aws-lambda-powertools/logger";
-import { injectLambdaContext } from "@aws-lambda-powertools/logger/middleware";
 import { Metrics, MetricUnit } from "@aws-lambda-powertools/metrics";
-import { logMetrics } from "@aws-lambda-powertools/metrics/middleware";
-import { Tracer } from "@aws-lambda-powertools/tracer";
-import { captureLambdaHandler } from "@aws-lambda-powertools/tracer/middleware";
-import middy from "@middy/core";
 
 export { MetricUnit };
 
@@ -17,17 +12,6 @@ export const metrics = new Metrics({
   namespace: "AgentBase",
   serviceName: process.env.POWERTOOLS_SERVICE_NAME ?? "agentbase",
 });
-
-export const tracer = new Tracer({
-  serviceName: process.env.POWERTOOLS_SERVICE_NAME ?? "agentbase",
-});
-
-export function createMiddyHandler<TEvent, TResult>(handler: (event: TEvent) => Promise<TResult>) {
-  return middy(handler)
-    .use(injectLambdaContext(logger, { clearState: true }))
-    .use(logMetrics(metrics, { captureColdStartMetric: true }))
-    .use(captureLambdaHandler(tracer));
-}
 
 /**
  * Wrap a resolver so metrics added with metrics.addMetric() actually reach
