@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "sst dev",
-    "check": "pnpm typecheck && pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build",
+    "lint": "biome check --error-on-warnings .",
+    "fix": "biome check --write .",
     "typecheck": "tsc --noEmit -p tsconfig.src.json",
     "test": "vitest run",
     "test:watch": "vitest",
