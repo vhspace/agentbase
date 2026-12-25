@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lint and format of the staged files only. `pnpm check` runs everything.
+exec pnpm exec biome check --staged --error-on-warnings --no-errors-on-unmatched
