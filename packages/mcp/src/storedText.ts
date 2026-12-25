@@ -7,7 +7,7 @@ export const SNIPPET_NOTE =
 
 // Characters a reader can't see but a model can: Unicode tags, bidi controls,
 // and control characters other than tab and newline.
-const INVISIBLE = /[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069\u0000-\u0008\u000B-\u001F\u007F-\u009F]/gu;
+const INVISIBLE = /[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069]|(?![\t\n])\p{Cc}/gu;
 const LINE_SEPARATORS = /[\u2028\u2029]/g;
 
 /** Safe on serialized JSON too: it never adds a raw newline inside a string. */

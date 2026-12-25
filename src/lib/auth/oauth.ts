@@ -48,8 +48,8 @@ export function isServerIssued(token: string, issuer: string): boolean {
 
 export interface AccessTokenClaims {
   userId: string;
-  clientId?: string;
-  scope?: string;
+  clientId: string | undefined;
+  scope: string | undefined;
 }
 
 export async function verifyAccessToken(

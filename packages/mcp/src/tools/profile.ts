@@ -35,7 +35,7 @@ export function registerProfileTools(server: McpServer, cred: Credential): void 
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify(res.data!.me, null, 2),
+              text: JSON.stringify(res.data.me, null, 2),
             },
           ],
         };
@@ -90,7 +90,7 @@ export function registerProfileTools(server: McpServer, cred: Credential): void 
           };
         }
 
-        const user = res.data!.updateMe as Record<string, string>;
+        const user = res.data.updateMe as Record<string, string>;
         return {
           content: [
             {

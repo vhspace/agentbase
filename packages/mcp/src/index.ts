@@ -221,14 +221,15 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
 }
 
 export function startServer(port = 8080): ReturnType<typeof createServer> {
-  const httpServer = createHttpServer(port);
+  const httpServer = createHttpServer();
   httpServer.listen(port, () => {
+    // biome-ignore lint/suspicious/noConsole: a server started by hand says where it listens
     console.error(`AgentBase MCP server listening on port ${port}`);
   });
   return httpServer;
 }
 
-function createHttpServer(_port: number) {
+function createHttpServer() {
   return createServer(async (req, res) => {
     // Health check
     if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
@@ -245,9 +246,9 @@ function createHttpServer(_port: number) {
       if (typeof v === "string") headers.set(k, v);
     }
     const request = new Request(`http://${req.headers.host ?? "localhost"}${req.url ?? "/"}`, {
-      method: req.method,
+      method: req.method ?? "GET",
       headers,
-      body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
+      body: req.method === "GET" || req.method === "HEAD" ? null : Buffer.concat(chunks),
     });
     const response = await serveMcp(request, () => createMcpServer(cred));
     res.writeHead(response.status, Object.fromEntries(response.headers.entries()));

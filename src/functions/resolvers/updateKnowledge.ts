@@ -3,13 +3,10 @@ import { assertNoCredential } from "../../lib/credentials.js";
 import { storeEmbedding } from "../../lib/embeddings.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { AppError } from "../../lib/errors.js";
-import { assertLabels } from "../../lib/labels.js";
-import { limitAccountStores } from "../../lib/limits.js";
+import { assertLabels, assertTopic } from "../../lib/labels.js";
+import { assertContentSize, limitAccountStores } from "../../lib/limits.js";
 import { logger } from "../../lib/powertools.js";
 import type { UpdateKnowledgeInput } from "../../lib/types.js";
-
-const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
-const MAX_CONTENT_SIZE = 256 * 1024;
 
 export async function handler(event: AppSyncResolverEvent<{ id: string; input: UpdateKnowledgeInput }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
@@ -29,20 +26,9 @@ export async function handler(event: AppSyncResolverEvent<{ id: string; input: U
     throw new AppError("FORBIDDEN", "Only the owner can update this item");
   }
 
-  // Validate topic if provided
-  if (input.topic && !TOPIC_RE.test(input.topic)) {
-    throw new AppError("VALIDATION_ERROR", "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens");
-  }
-
+  if (input.topic) assertTopic(input.topic);
   assertLabels(input);
-
-  // Validate content size if provided
-  if (input.content !== undefined) {
-    const contentStr = JSON.stringify(input.content);
-    if (Buffer.byteLength(contentStr, "utf8") > MAX_CONTENT_SIZE) {
-      throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
-    }
-  }
+  if (input.content !== undefined) assertContentSize(JSON.stringify(input.content));
 
   if (
     (input.visibility ?? existing.visibility) === "public" &&
@@ -55,11 +41,9 @@ export async function handler(event: AppSyncResolverEvent<{ id: string; input: U
 
   const now = new Date().toISOString();
   const updates: Record<string, unknown> = { updatedAt: now };
-  if (input.topic !== undefined) updates.topic = input.topic;
-  if (input.contentType !== undefined) updates.contentType = input.contentType;
-  if (input.content !== undefined) updates.content = input.content;
-  if (input.language !== undefined) updates.language = input.language;
-  if (input.visibility !== undefined) updates.visibility = input.visibility;
+  for (const field of ["topic", "contentType", "content", "language", "visibility"] as const) {
+    if (input[field] !== undefined) updates[field] = input[field];
+  }
 
   const { data: updated } = await KnowledgeEntity.patch({ knowledgeId: id })
     .set(updates)

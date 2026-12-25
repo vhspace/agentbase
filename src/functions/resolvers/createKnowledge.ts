@@ -1,20 +1,51 @@
 import { createHash } from "node:crypto";
 import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { ulid } from "ulidx";
-import { ANONYMOUS_USER_ID, addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
+import { ANONYMOUS_USER_ID, addressKey, type CallerContext, callerContext, LIMITS } from "../../lib/anonymous.js";
 import { assertNoCredential } from "../../lib/credentials.js";
+import { defined } from "../../lib/defined.js";
 import { storeEmbedding } from "../../lib/embeddings.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { AppError } from "../../lib/errors.js";
-import { assertLabels } from "../../lib/labels.js";
-import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
+import { assertLabels, assertTopic } from "../../lib/labels.js";
+import { assertContentSize, limitAccountStores, limitOrThrow } from "../../lib/limits.js";
 import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
 import { resetRateLimit } from "../../lib/ratelimit.js";
 import type { CreateKnowledgeInput } from "../../lib/types.js";
 
-const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
-const MAX_CONTENT_SIZE = 256 * 1024; // 256KB
 const MAX_ITEMS_PER_USER = 10_000;
+
+async function admitAnonymousStore(caller: CallerContext, visibility: string) {
+  // Only the MCP server can vouch for the caller's address; without it the
+  // per-address limit is meaningless, so direct anonymous writes are refused.
+  if (!caller.forwarded) {
+    throw new AppError(
+      "AUTH_FAILED",
+      "Anonymous stores go through the MCP server at https://mcp.agentbase.tools/mcp. Direct API writes need an account.",
+    );
+  }
+  if (visibility === "private") {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Anonymous items are always public. Connect with an account to store private items.",
+    );
+  }
+  await limitOrThrow(
+    `anon-store:${caller.clientIp ? addressKey(caller.clientIp) : "unknown"}`,
+    LIMITS.anonStorePerIp,
+    3600,
+    "AnonymousStoreRateLimited",
+    (r) =>
+      `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
+  );
+  await limitOrThrow(
+    "anon-store-global",
+    LIMITS.anonStoreGlobal,
+    3600,
+    "AnonymousStoreGlobalLimited",
+    (r) => `AgentBase is taking too many anonymous stores right now; try again in ${r}s or connect with an account.`,
+  );
+}
 
 async function resolve(event: AppSyncResolverEvent<{ input: CreateKnowledgeInput }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
@@ -30,53 +61,14 @@ async function resolve(event: AppSyncResolverEvent<{ input: CreateKnowledgeInput
   const language = input.language ?? "en-CA";
   const visibility = input.visibility ?? "public";
 
-  if (anonymous) {
-    // Only the MCP server can vouch for the caller's address; without it the
-    // per-address limit is meaningless, so direct anonymous writes are refused.
-    if (!caller.forwarded) {
-      throw new AppError(
-        "AUTH_FAILED",
-        "Anonymous stores go through the MCP server at https://mcp.agentbase.tools/mcp. Direct API writes need an account.",
-      );
-    }
-    if (visibility === "private") {
-      throw new AppError(
-        "VALIDATION_ERROR",
-        "Anonymous items are always public. Connect with an account to store private items.",
-      );
-    }
-    await limitOrThrow(
-      `anon-store:${sourceIp ? addressKey(sourceIp) : "unknown"}`,
-      LIMITS.anonStorePerIp,
-      3600,
-      "AnonymousStoreRateLimited",
-      (r) =>
-        `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
-    );
-    await limitOrThrow(
-      "anon-store-global",
-      LIMITS.anonStoreGlobal,
-      3600,
-      "AnonymousStoreGlobalLimited",
-      (r) => `AgentBase is taking too many anonymous stores right now; try again in ${r}s or connect with an account.`,
-    );
-  } else {
-    await limitAccountStores(userId);
-  }
+  if (anonymous) await admitAnonymousStore(caller, visibility);
+  else await limitAccountStores(userId);
 
-  // Validate topic
-  if (!TOPIC_RE.test(topic)) {
-    throw new AppError("VALIDATION_ERROR", "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens");
-  }
-
+  assertTopic(topic);
   assertLabels({ contentType, language });
 
-  // Validate content size
   const contentStr = JSON.stringify(content);
-  const contentBytes = Buffer.byteLength(contentStr, "utf8");
-  if (contentBytes > MAX_CONTENT_SIZE) {
-    throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
-  }
+  const contentBytes = assertContentSize(contentStr);
   if (anonymous && contentBytes > LIMITS.anonMaxBytes) {
     throw new AppError(
       "PAYLOAD_TOO_LARGE",
@@ -138,7 +130,7 @@ async function resolve(event: AppSyncResolverEvent<{ input: CreateKnowledgeInput
       language,
       visibility,
     });
-    await KnowledgeEntity.create(item).go();
+    await KnowledgeEntity.create(defined(item)).go();
   } catch (err) {
     await resetRateLimit(duplicateKey, LIMITS.duplicateWindowSeconds);
     throw err;

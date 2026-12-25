@@ -141,11 +141,8 @@ export async function queryVectors(
     }),
   );
 
-  return (response.vectors ?? []).map((v) => ({
-    key: v.key!,
-    // S3 Vectors returns cosine distance; convert to similarity so higher = better
-    score: 1 - (v.distance ?? 1),
-  }));
+  // S3 Vectors returns cosine distance; convert to similarity so higher = better
+  return (response.vectors ?? []).flatMap(({ key, distance }) => (key ? [{ key, score: 1 - (distance ?? 1) }] : []));
 }
 
 export async function deleteVector(knowledgeId: string): Promise<void> {

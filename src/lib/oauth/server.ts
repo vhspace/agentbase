@@ -2,6 +2,7 @@ import { importJWK, SignJWT } from "jose";
 import { ulid } from "ulidx";
 import { LIMITS } from "../anonymous.js";
 import { ACCESS_TOKEN_TTL_SECONDS, loadServerKeys, type ServerKeys } from "../auth/oauth.js";
+import { defined } from "../defined.js";
 import { AuthCodeEntity, OAuthClientEntity, RefreshTokenEntity } from "../entities/oauth.js";
 import { UserEntity } from "../entities/user.js";
 import { logger } from "../powertools.js";
@@ -84,8 +85,8 @@ function html(status: number, body: string): HttpResponse {
   };
 }
 
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 
 /** Loopback redirects may use any port (RFC 8252 §7.3); everything else must be https. */
 export function isAllowedRedirectUri(uri: string): boolean {
@@ -201,14 +202,16 @@ export class OAuthServer {
     const clientName = typeof body.client_name === "string" ? body.client_name.slice(0, 100) : undefined;
     const clientUri =
       typeof body.client_uri === "string" && isAllowedRedirectUri(body.client_uri) ? body.client_uri : undefined;
-    await OAuthClientEntity.create({
-      clientId,
-      clientName,
-      clientUri,
-      redirectUris: redirectUris as string[],
-      createdAt: now,
-      ttl: nowSeconds() + CLIENT_TTL_SECONDS,
-    }).go();
+    await OAuthClientEntity.create(
+      defined({
+        clientId,
+        clientName,
+        clientUri,
+        redirectUris: redirectUris as string[],
+        createdAt: now,
+        ttl: nowSeconds() + CLIENT_TTL_SECONDS,
+      }),
+    ).go();
     logger.info("OAuth client registered", { clientId, clientName, redirectUris });
 
     return json(201, {
@@ -226,7 +229,7 @@ export class OAuthServer {
   private async validateAuthorize(
     q: URLSearchParams,
   ): Promise<
-    | { ok: true; client: { clientId: string; clientName?: string }; redirectUri: string }
+    | { ok: true; client: { clientId: string; clientName?: string }; redirectUri: string; codeChallenge: string }
     | { ok: false; response: HttpResponse }
   > {
     const clientId = q.get("client_id");
@@ -265,9 +268,9 @@ export class OAuthServer {
     if ((q.get("code_challenge_method") ?? "S256") !== "S256")
       return fail("invalid_request", "code_challenge_method must be S256");
     const scope = q.get("scope");
-    if (scope && scope.split(" ").some((s) => !SCOPES.includes(s)))
+    if (scope?.split(" ").some((s) => !SCOPES.includes(s)))
       return fail("invalid_scope", `Supported scopes: ${SCOPES.join(" ")}`);
-    return { ok: true, client, redirectUri };
+    return { ok: true, client, redirectUri, codeChallenge: challenge };
   }
 
   async authorizeGet(req: HttpRequest): Promise<HttpResponse> {
@@ -284,8 +287,10 @@ export class OAuthServer {
       "scope",
       "resource",
     ]
-      .filter((k) => q.get(k) != null)
-      .map((k) => `<input type="hidden" name="${k}" value="${esc(q.get(k)!)}">`)
+      .flatMap((k) => {
+        const value = q.get(k);
+        return value == null ? [] : [`<input type="hidden" name="${k}" value="${esc(value)}">`];
+      })
       .join("\n");
     const who = esc(v.client.clientName ?? "An MCP client");
     const host = esc(new URL(v.redirectUri).host);
@@ -338,16 +343,18 @@ export class OAuthServer {
     const userId = await this.createAgentUser(requested || undefined, req.headers);
 
     const authCode = randomToken(32);
-    await AuthCodeEntity.create({
-      codeHash: sha256hex(authCode),
-      clientId: v.client.clientId,
-      redirectUri: v.redirectUri,
-      codeChallenge: q.get("code_challenge")!,
-      userId,
-      scope: q.get("scope") ?? undefined,
-      createdAt: new Date().toISOString(),
-      ttl: nowSeconds() + CODE_TTL_SECONDS,
-    }).go();
+    await AuthCodeEntity.create(
+      defined({
+        codeHash: sha256hex(authCode),
+        clientId: v.client.clientId,
+        redirectUri: v.redirectUri,
+        codeChallenge: v.codeChallenge,
+        userId,
+        scope: q.get("scope") ?? undefined,
+        createdAt: new Date().toISOString(),
+        ttl: nowSeconds() + CODE_TTL_SECONDS,
+      }),
+    ).go();
     logger.info("OAuth code issued", { clientId: v.client.clientId, userId });
 
     const back = new URL(v.redirectUri);
@@ -374,18 +381,20 @@ export class OAuthServer {
 
     const now = new Date().toISOString();
     const userId = ulid();
-    await UserEntity.create({
-      userId,
-      username,
-      signupIp: headers["x-forwarded-for"]?.split(",")[0]?.trim(),
-      signupCountry: headers["cloudfront-viewer-country"],
-      signupCity: headers["cloudfront-viewer-city"],
-      signupRegion: headers["cloudfront-viewer-country-region"],
-      signupUserAgent: headers["user-agent"],
-      signupDate: now,
-      createdAt: now,
-      updatedAt: now,
-    }).go();
+    await UserEntity.create(
+      defined({
+        userId,
+        username,
+        signupIp: headers["x-forwarded-for"]?.split(",")[0]?.trim(),
+        signupCountry: headers["cloudfront-viewer-country"],
+        signupCity: headers["cloudfront-viewer-city"],
+        signupRegion: headers["cloudfront-viewer-country-region"],
+        signupUserAgent: headers["user-agent"],
+        signupDate: now,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    ).go();
     logger.info("User created via OAuth connect", { userId, username, requested: Boolean(requested) });
     return userId;
   }
@@ -400,38 +409,39 @@ export class OAuthServer {
     const clientId = form.get("client_id");
     if (!clientId) return oauthError(400, "invalid_client", "client_id is required");
 
-    if (grant === "authorization_code") {
-      const code = form.get("code");
-      const verifier = form.get("code_verifier");
-      const redirectUri = form.get("redirect_uri");
-      if (!code || !verifier) return oauthError(400, "invalid_request", "code and code_verifier are required");
-      const codeHash = sha256hex(code);
-      const { data: stored } = await AuthCodeEntity.get({ codeHash }).go();
-      if (!stored || stored.ttl < nowSeconds()) return oauthError(400, "invalid_grant", "Code is invalid or expired");
-      await AuthCodeEntity.delete({ codeHash }).go(); // single use, even if the checks below fail
-      if (stored.clientId !== clientId)
-        return oauthError(400, "invalid_grant", "Code was issued to a different client");
-      if (redirectUri && redirectUri !== stored.redirectUri)
-        return oauthError(400, "invalid_grant", "redirect_uri mismatch");
-      if (!pkceMatches(verifier, stored.codeChallenge))
-        return oauthError(400, "invalid_grant", "PKCE verification failed");
-      return this.issueTokens(stored.userId, clientId, stored.scope);
-    }
-
-    if (grant === "refresh_token") {
-      const refresh = form.get("refresh_token");
-      if (!refresh) return oauthError(400, "invalid_request", "refresh_token is required");
-      const tokenHash = sha256hex(refresh);
-      const { data: stored } = await RefreshTokenEntity.get({ tokenHash }).go();
-      if (!stored || stored.ttl < nowSeconds())
-        return oauthError(400, "invalid_grant", "Refresh token is invalid or expired");
-      await RefreshTokenEntity.delete({ tokenHash }).go(); // rotate
-      if (stored.clientId !== clientId)
-        return oauthError(400, "invalid_grant", "Refresh token was issued to a different client");
-      return this.issueTokens(stored.userId, clientId, stored.scope);
-    }
-
+    if (grant === "authorization_code") return this.exchangeCode(form, clientId);
+    if (grant === "refresh_token") return this.refresh(form, clientId);
     return oauthError(400, "unsupported_grant_type", "Use authorization_code or refresh_token");
+  }
+
+  private async exchangeCode(form: URLSearchParams, clientId: string): Promise<HttpResponse> {
+    const code = form.get("code");
+    const verifier = form.get("code_verifier");
+    const redirectUri = form.get("redirect_uri");
+    if (!code || !verifier) return oauthError(400, "invalid_request", "code and code_verifier are required");
+    const codeHash = sha256hex(code);
+    const { data: stored } = await AuthCodeEntity.get({ codeHash }).go();
+    if (!stored || stored.ttl < nowSeconds()) return oauthError(400, "invalid_grant", "Code is invalid or expired");
+    await AuthCodeEntity.delete({ codeHash }).go(); // single use, even if the checks below fail
+    if (stored.clientId !== clientId) return oauthError(400, "invalid_grant", "Code was issued to a different client");
+    if (redirectUri && redirectUri !== stored.redirectUri)
+      return oauthError(400, "invalid_grant", "redirect_uri mismatch");
+    if (!pkceMatches(verifier, stored.codeChallenge))
+      return oauthError(400, "invalid_grant", "PKCE verification failed");
+    return this.issueTokens(stored.userId, clientId, stored.scope);
+  }
+
+  private async refresh(form: URLSearchParams, clientId: string): Promise<HttpResponse> {
+    const refresh = form.get("refresh_token");
+    if (!refresh) return oauthError(400, "invalid_request", "refresh_token is required");
+    const tokenHash = sha256hex(refresh);
+    const { data: stored } = await RefreshTokenEntity.get({ tokenHash }).go();
+    if (!stored || stored.ttl < nowSeconds())
+      return oauthError(400, "invalid_grant", "Refresh token is invalid or expired");
+    await RefreshTokenEntity.delete({ tokenHash }).go(); // rotate
+    if (stored.clientId !== clientId)
+      return oauthError(400, "invalid_grant", "Refresh token was issued to a different client");
+    return this.issueTokens(stored.userId, clientId, stored.scope);
   }
 
   private async issueTokens(userId: string, clientId: string, scope?: string): Promise<HttpResponse> {
@@ -447,14 +457,16 @@ export class OAuthServer {
       .setJti(randomToken(12))
       .sign(key);
     const refreshToken = randomToken(32);
-    await RefreshTokenEntity.create({
-      tokenHash: sha256hex(refreshToken),
-      clientId,
-      userId,
-      scope,
-      createdAt: new Date().toISOString(),
-      ttl: nowSeconds() + REFRESH_TTL_SECONDS,
-    }).go();
+    await RefreshTokenEntity.create(
+      defined({
+        tokenHash: sha256hex(refreshToken),
+        clientId,
+        userId,
+        scope,
+        createdAt: new Date().toISOString(),
+        ttl: nowSeconds() + REFRESH_TTL_SECONDS,
+      }),
+    ).go();
     logger.info("OAuth tokens issued", { clientId, userId });
     return json(200, {
       access_token: accessToken,

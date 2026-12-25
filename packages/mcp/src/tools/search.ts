@@ -77,22 +77,7 @@ export function registerSearchTool(server: McpServer, cred?: Credential, ctx?: R
         }`;
         const run = (variables: Record<string, unknown>) =>
           cred ? gql(cred, gqlQuery, variables, ctx) : gqlPublic(gqlQuery, variables, ctx);
-        let res = await run({ query, topic, limit });
-        // The filter matches whole topics only, so a guess like "nextjs" misses
-        // everything under software.nextjs. Don't let that hide a closer match. If
-        // the second search fails, the first answer still stands.
-        let missedTopic: string | undefined;
-        if (topic && !res.errors) {
-          const underTopic = bestOf(res.data!.searchKnowledge as Hit[]);
-          if (underTopic < RELEVANT) {
-            const all = await run({ query, limit }).catch(() => undefined);
-            if (all && !all.errors && bestOf(all.data!.searchKnowledge as Hit[]) > underTopic) {
-              missedTopic = topic;
-              res = all;
-            }
-          }
-        }
-
+        const res = await run({ query, topic, limit });
         if (res.errors) {
           return {
             content: [
@@ -105,7 +90,18 @@ export function registerSearchTool(server: McpServer, cred?: Credential, ctx?: R
           };
         }
 
-        const results = res.data!.searchKnowledge as Hit[];
+        const underTopic = res.data.searchKnowledge as Hit[];
+        // The filter matches whole topics only, so a guess like "nextjs" misses
+        // everything under software.nextjs. Don't let that hide a closer match. If
+        // the second search fails, the first answer still stands.
+        const everywhere = async () => {
+          const all = await run({ query, limit }).catch(() => undefined);
+          return all && !all.errors ? (all.data.searchKnowledge as Hit[]) : [];
+        };
+        const others = topic && bestOf(underTopic) < RELEVANT ? await everywhere() : [];
+        const closer = bestOf(others) > bestOf(underTopic) ? others : undefined;
+        const missedTopic = closer && topic;
+        const results = closer ?? underTopic;
         const best = bestOf(results);
 
         // Query text is logged on purpose: the pool is public and knowing what

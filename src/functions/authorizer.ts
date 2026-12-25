@@ -1,5 +1,5 @@
 import type { AppSyncAuthorizerEvent, AppSyncAuthorizerResult } from "aws-lambda";
-import type { JWK } from "jose";
+import { decodeJwt, type JWK } from "jose";
 import { FORWARD_KEY_HEADER } from "../lib/anonymous.js";
 import { verifyJwt } from "../lib/auth/keys.js";
 import { isServerIssued, loadServerKeys, verifyAccessToken } from "../lib/auth/oauth.js";
@@ -60,9 +60,7 @@ export async function handler(event: AppSyncAuthorizerEvent): Promise<AppSyncAut
 
     // Legacy path: a short-lived JWT signed by the agent's own keypair.
     // Decode the payload to get `sub` (fingerprint) without verifying.
-    const [, payloadB64] = token.split(".");
-    const unverifiedPayload = JSON.parse(Buffer.from(payloadB64, "base64url").toString());
-    const fingerprint = unverifiedPayload.sub as string;
+    const { sub: fingerprint } = decodeJwt(token);
 
     if (!fingerprint) {
       logger.warn("Missing sub claim in token");
@@ -72,18 +70,17 @@ export async function handler(event: AppSyncAuthorizerEvent): Promise<AppSyncAut
     // Look up user by fingerprint
     const { data: users } = await UserEntity.query.byFingerprint({ publicKeyFingerprint: fingerprint }).go();
 
-    if (users.length === 0) {
+    const [user] = users;
+    if (!user) {
       logger.warn("No user found for fingerprint", { fingerprint });
       return deny();
     }
-
-    const user = users[0];
 
     // Verify JWT with stored public key
     const payload = await verifyJwt(token, user.publicKey as JWK);
 
     // Check replay
-    await checkAndStoreJti(payload.jti!, payload.exp!);
+    await checkAndStoreJti(payload.jti, payload.exp);
 
     logger.info("Auth success", {
       userId: user.userId,

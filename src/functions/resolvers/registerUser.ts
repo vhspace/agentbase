@@ -2,6 +2,7 @@ import type { AppSyncResolverEvent } from "aws-lambda";
 import { ulid } from "ulidx";
 import { addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
 import { computeFingerprint, validatePublicKey } from "../../lib/auth/keys.js";
+import { defined } from "../../lib/defined.js";
 import { UserEntity } from "../../lib/entities/user.js";
 import { AppError } from "../../lib/errors.js";
 import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
@@ -95,7 +96,7 @@ async function resolve(event: AppSyncResolverEvent<{ input: RegisterUserInput }>
     updatedAt: now,
   };
 
-  await UserEntity.create(user).go();
+  await UserEntity.create(defined(user)).go();
 
   metrics.addMetric("UserSignup", MetricUnit.Count, 1);
   if (signupCountry) metrics.addMetadata("country", signupCountry);

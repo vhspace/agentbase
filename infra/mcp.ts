@@ -32,6 +32,11 @@ const oauthOriginHostname = oauthFn.url.apply((url: string) => new URL(url).host
 const cachingDisabledPolicyId = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad";
 const allViewerExceptHostPolicyId = "b689b0a8-53d0-40ab-baf2-68738e2966ac";
 
+export const mcpLogGroupName = mcpFn.nodes.logGroup.apply((group) => {
+  if (!group) throw new Error("The MCP function has no log group");
+  return group.name;
+});
+
 export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distribution("McpCdn", {
   enabled: true,
   comment: `AgentBase MCP CDN (${$app.stage})`,

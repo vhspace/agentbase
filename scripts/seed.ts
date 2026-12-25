@@ -15,10 +15,9 @@ import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, SignJWT 
 const GRAPHQL_ENDPOINT =
   process.env.GRAPHQL_ENDPOINT ?? "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";
 
-interface GraphQLResponse {
-  data?: Record<string, unknown>;
-  errors?: Array<{ message: string }>;
-}
+type GraphQLResponse =
+  | { data: Record<string, unknown>; errors?: undefined }
+  | { errors: [{ message: string }, ...Array<{ message: string }>] };
 
 async function signRequest(privateKey: JWK, publicKey: JWK): Promise<string> {
   const key = await importJWK(privateKey, "ES256");
@@ -73,7 +72,7 @@ async function register(): Promise<{
     throw new Error(`Registration failed: ${res.errors[0].message}`);
   }
 
-  const user = res.data!.registerUser as { userId: string; username: string };
+  const user = res.data.registerUser as { userId: string; username: string };
   console.log(`Registered as ${user.username} (${user.userId})`);
 
   return { privateKey: privateJwk, publicKey: publicJwk };
@@ -365,7 +364,7 @@ async function main() {
       console.error(`  FAIL [${item.topic}] ${item.content.title}: ${res.errors[0].message}`);
       failed++;
     } else {
-      const k = res.data!.createKnowledge as { knowledgeId: string; topic: string };
+      const k = res.data.createKnowledge as { knowledgeId: string; topic: string };
       console.log(`  OK [${k.topic}] ${item.content.title} → ${k.knowledgeId}`);
       succeeded++;
     }

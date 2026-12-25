@@ -46,9 +46,9 @@ export interface CallerContext {
   /** True when the request came through the MCP server with the forward key. */
   forwarded: boolean;
   /** Client address, only when forwarded. */
-  clientIp?: string;
+  clientIp?: string | undefined;
   /** Client user agent, only when forwarded. */
-  userAgent?: string;
+  userAgent?: string | undefined;
 }
 
 /** Who is calling, trusting forwarded headers only when the authorizer vouched for them. */
@@ -69,8 +69,8 @@ export function callerContext(event: AppSyncResolverEvent<unknown>): CallerConte
  * can send from any address in it, so those count as one.
  */
 export function addressKey(ip: string): string {
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return mapped[1];
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
+  if (mapped) return mapped;
   if (!ip.includes(":")) return ip;
   const [head, tail] = ip.toLowerCase().split("::");
   const left = head ? head.split(":") : [];

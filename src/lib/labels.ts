@@ -5,12 +5,20 @@ import { AppError } from "./errors.js";
 const CONTENT_TYPE_RE = /^[a-z0-9][\w.+-]*(?:\/[\w.+-]+)?(?:; ?[\w-]+=[\w."-]+)*$/i;
 const LANGUAGE_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i;
 
+const TOPIC_RE = /^[a-z0-9][a-z0-9.-]{0,126}[a-z0-9]$/;
+
+export function assertTopic(topic: string): void {
+  if (!TOPIC_RE.test(topic)) {
+    throw new AppError("VALIDATION_ERROR", "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens");
+  }
+}
+
 export function assertLabels({
   contentType,
   language,
 }: {
-  contentType?: string | null;
-  language?: string | null;
+  contentType?: string | null | undefined;
+  language?: string | null | undefined;
 }): void {
   if (contentType != null && (contentType.length > 100 || !CONTENT_TYPE_RE.test(contentType))) {
     throw new AppError(

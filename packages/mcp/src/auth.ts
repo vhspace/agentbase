@@ -26,10 +26,10 @@ export function parseAuthorization(header: string | undefined): Credential | und
 }
 
 function looksLikeJwt(token: string): boolean {
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
+  const [encodedHeader, ...rest] = token.split(".");
+  if (!encodedHeader || rest.length !== 2) return false;
   try {
-    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    const header = JSON.parse(Buffer.from(encodedHeader, "base64url").toString("utf8"));
     return typeof header?.alg === "string";
   } catch {
     return false;

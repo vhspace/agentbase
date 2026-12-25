@@ -90,7 +90,7 @@ export function paragraphs(summary) {
 function description(summary) {
   const plain = summary.replace(/`/g, "");
   if (plain.length <= 155) return plain;
-  return plain.slice(0, 152).replace(/\s+\S*$/, "") + "...";
+  return `${plain.slice(0, 152).replace(/\s+\S*$/, "")}...`;
 }
 
 // JSON inside <script> must not be able to close the tag.
@@ -351,7 +351,7 @@ async function refresh() {
       };
     })
     .sort((a, b) => a.id.localeCompare(b.id));
-  writeFileSync(SNAPSHOT, JSON.stringify(fixes, null, 2) + "\n");
+  writeFileSync(SNAPSHOT, `${JSON.stringify(fixes, null, 2)}\n`);
   console.log(`fixes.json: ${fixes.length} items`);
 }
 

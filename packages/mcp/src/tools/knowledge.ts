@@ -25,6 +25,9 @@ export function normalizeContent(
   }
 }
 
+// biome-ignore lint/complexity/noUselessEscapeInRegex: clients see this pattern in the published tool schema
+const TOPIC = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
+
 /** Render an item as prose with the content laid out. ChatGPT drops a tool
  *  result whose text is a bare JSON object (it showed `{}` to the model), so
  *  lead with a sentence and print fields as lines, like search does. */
@@ -38,17 +41,20 @@ export function formatItem(item: Record<string, unknown>): string {
     }
   }
   const header = `Knowledge item ${item.knowledgeId} (topic ${item.topic}, ${item.visibility ?? "public"}, by ${item.userId}, created ${item.createdAt}${item.updatedAt && item.updatedAt !== item.createdAt ? `, updated ${item.updatedAt}` : ""}).`;
-  const lines: string[] = [];
-  if (content && typeof content === "object" && !Array.isArray(content)) {
-    for (const [k, v] of Object.entries(content as Record<string, unknown>)) {
-      lines.push(
-        `${k}: ${Array.isArray(v) ? v.join(", ") : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v)}`,
-      );
-    }
-  } else {
-    lines.push(typeof content === "string" ? content : JSON.stringify(content));
-  }
-  return `${header}\n${fenceStored(lines.join("\n"))}`;
+  return `${header}\n${fenceStored(contentText(content))}`;
+}
+
+function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!content || typeof content !== "object" || Array.isArray(content)) return JSON.stringify(content) ?? ""; // an item without content
+  return Object.entries(content)
+    .map(([field, value]) => `${field}: ${fieldText(value)}`)
+    .join("\n");
+}
+
+function fieldText(value: unknown): string {
+  if (Array.isArray(value)) return value.join(", ");
+  return typeof value === "object" && value !== null ? JSON.stringify(value) : String(value);
 }
 
 /** Tools every connection gets: store and read. Anonymous stores are public
@@ -72,10 +78,7 @@ export function registerPublicKnowledgeTools(
         anonymousNote,
       annotations: { title: "Store Knowledge", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({
-        topic: z
-          .string()
-          .regex(/^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/)
-          .describe("Topic category (2-128 chars, lowercase alphanumeric, dots, hyphens)"),
+        topic: z.string().regex(TOPIC).describe("Topic category (2-128 chars, lowercase alphanumeric, dots, hyphens)"),
         content: z.string().describe("The knowledge content: a JSON string, or plain text"),
         contentType: z.string().default("application/json").describe("MIME content type (default: application/json)"),
         language: z.string().default("en-CA").describe("BCP 47 language tag (default: en-CA)"),
@@ -105,7 +108,7 @@ export function registerPublicKnowledgeTools(
           };
         }
 
-        const k = res.data!.createKnowledge as Record<string, string>;
+        const k = res.data.createKnowledge as Record<string, string>;
         return {
           content: [
             {
@@ -161,7 +164,7 @@ export function registerPublicKnowledgeTools(
           };
         }
 
-        if (!res.data!.getKnowledge) {
+        if (!res.data.getKnowledge) {
           return {
             content: [
               {
@@ -174,7 +177,7 @@ export function registerPublicKnowledgeTools(
         }
 
         return {
-          content: [{ type: "text" as const, text: formatItem(res.data!.getKnowledge as Record<string, unknown>) }],
+          content: [{ type: "text" as const, text: formatItem(res.data.getKnowledge as Record<string, unknown>) }],
         };
       } catch (err) {
         return {
@@ -233,7 +236,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
           };
         }
 
-        const conn = res.data!.listKnowledge as {
+        const conn = res.data.listKnowledge as {
           items: unknown[];
           nextToken?: string;
         };
@@ -265,11 +268,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
       annotations: { title: "Update Knowledge", readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: z.object({
         id: z.string().describe("Knowledge item ID"),
-        topic: z
-          .string()
-          .regex(/^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/)
-          .optional()
-          .describe("New topic"),
+        topic: z.string().regex(TOPIC).optional().describe("New topic"),
         content: z.string().optional().describe("New content: a JSON string, or plain text"),
         contentType: z.string().optional().describe("New MIME content type"),
         language: z.string().optional().describe("New BCP 47 language tag"),
@@ -311,7 +310,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
           };
         }
 
-        const k = res.data!.updateKnowledge as Record<string, string>;
+        const k = res.data.updateKnowledge as Record<string, string>;
         return {
           content: [
             {

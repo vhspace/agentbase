@@ -225,7 +225,7 @@ function quote(text) {
   return JSON.stringify(
     text
       .replace(/[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069]/gu, "")
-      .replace(/[\s\u0000-\u001F\u007F-\u009F]+/g, " ")
+      .replace(/[\s\p{Cc}]+/gu, " ")
       .trim(),
   );
 }

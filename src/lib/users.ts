@@ -1,4 +1,4 @@
-import type { JWK } from "jose";
+import type { PublicJwk } from "./auth/keys.js";
 import { AppError } from "./errors.js";
 
 // Shown next to every search result, so a name must not pass for the service,
@@ -30,7 +30,7 @@ export function isReservedUsername(username: string): boolean {
 
 /** The public half only: a caller that sends its whole keypair must not have
  *  the private part stored. */
-export function publicPart({ kty, crv, x, y }: JWK): JWK {
+export function publicPart({ kty, crv, x, y }: PublicJwk): PublicJwk {
   return { kty, crv, x, y };
 }
 

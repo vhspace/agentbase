@@ -1,15 +1,20 @@
 import { type Credential, signRequest } from "./auth.js";
 import type { ClientKind } from "./clientKind.js";
 
-interface GraphQLResponse {
-  data?: Record<string, unknown>;
-  errors?: Array<{ message: string; errorType?: string }>;
+/** One or the other: without errors there is always data, and errors are never an empty list. */
+type GraphQLResponse =
+  | { data: Record<string, unknown>; errors?: undefined }
+  | { data?: Record<string, unknown> | null; errors: [GraphQLError, ...GraphQLError[]] };
+
+interface GraphQLError {
+  message: string;
+  errorType?: string;
 }
 
 /** Who is calling, forwarded to the API for rate limiting and abuse handling. */
 export interface RequestContext {
-  clientIp?: string;
-  userAgent?: string;
+  clientIp?: string | undefined;
+  userAgent?: string | undefined;
   /** For logs only; not sent to the API. */
   clientKind?: ClientKind;
 }

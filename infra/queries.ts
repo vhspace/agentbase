@@ -1,8 +1,7 @@
-import { mcpFn } from "./mcp";
+import { mcpLogGroupName } from "./mcp";
 
 // Saved CloudWatch Logs Insights queries for the questions we keep asking.
 // Console: CloudWatch > Logs Insights > Saved queries > agentbase/.
-const mcpLogGroup = mcpFn.nodes.logGroup.apply((lg) => lg!.name);
 
 const queries: Record<string, string> = {
   // Real agents (not crawlers) and what they call. "other" is where new
@@ -32,7 +31,7 @@ const queries: Record<string, string> = {
 for (const [name, queryString] of Object.entries(queries)) {
   new aws.cloudwatch.QueryDefinition(`Query-${name}`, {
     name: `agentbase/${name}`,
-    logGroupNames: [mcpLogGroup],
+    logGroupNames: [mcpLogGroupName],
     queryString,
   });
 }

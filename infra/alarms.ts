@@ -1,5 +1,5 @@
 import { api, authorizerFn } from "./api";
-import { mcpCdn, mcpFn } from "./mcp";
+import { mcpCdn, mcpFn, mcpLogGroupName } from "./mcp";
 import { oauthFn } from "./oauth";
 
 // Prod only. Every error alarm here sat at zero for the week before it was
@@ -107,7 +107,7 @@ new aws.cloudwatch.MetricAlarm("McpCdn5xx", {
 // has passed without another.
 const TOOL_FAILURES = { namespace: "AgentBase", name: `ToolFailures-${$app.stage}` };
 new aws.cloudwatch.LogMetricFilter("ToolFailuresFilter", {
-  logGroupName: mcpFn.nodes.logGroup.apply((lg) => lg!.name),
+  logGroupName: mcpLogGroupName,
   pattern:
     '{ $.message = "MCP response" && $.toolError IS TRUE && ($.errorMessage = "Failed:*" || $.errorMessage = "Error: Variable*" || $.errorMessage = "*not authorized to perform*" || $.errorMessage = "Error: Cannot return null*") }',
   metricTransformation: { ...TOOL_FAILURES, value: "1" },

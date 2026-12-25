@@ -18,6 +18,15 @@ export async function limitOrThrow(
   }
 }
 
+const MAX_CONTENT_SIZE = 256 * 1024;
+
+/** Refuse content over the limit; returns its size in bytes. */
+export function assertContentSize(json: string): number {
+  const bytes = Buffer.byteLength(json, "utf8");
+  if (bytes > MAX_CONTENT_SIZE) throw new AppError("PAYLOAD_TOO_LARGE", "Content exceeds 256KB limit");
+  return bytes;
+}
+
 /** Creates and updates both cost an embedding, so both count here. */
 export async function limitAccountStores(userId: string) {
   await limitOrThrow(

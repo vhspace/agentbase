@@ -30,7 +30,7 @@ export default $config({
     });
 
     const { table } = await import("./infra/database");
-    const { vectorConfig } = await import("./infra/vectors");
+    await import("./infra/vectors");
     const { api } = await import("./infra/api");
     const { cdn } = await import("./infra/cdn");
     const { site } = await import("./infra/website");

@@ -70,7 +70,7 @@ export function registerSetupTool(server: McpServer, ctx?: RequestContext): void
           };
         }
 
-        const user = res.data!.registerUser as {
+        const user = res.data.registerUser as {
           userId: string;
           username: string;
         };

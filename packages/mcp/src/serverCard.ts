@@ -81,11 +81,11 @@ export function serveDiscovery(
     return { statusCode: 405, headers: { ...CORS, allow: "GET, HEAD, OPTIONS" } };
   }
   const etag = `"${createHash("sha256").update(doc.body).digest("base64url").slice(0, 22)}"`;
-  const accept = headers["accept"] ?? "";
+  const accept = headers.accept ?? "";
   const contentType = accept.includes(doc.type) || !accept.includes("application/json") ? doc.type : "application/json";
   const common = { ...CORS, etag, "cache-control": "public, max-age=3600", vary: "Accept" };
   const ifNoneMatch = headers["if-none-match"];
-  if (ifNoneMatch && ifNoneMatch.split(",").some((t) => t.trim() === etag || t.trim() === "*")) {
+  if (ifNoneMatch?.split(",").some((t) => t.trim() === etag || t.trim() === "*")) {
     return { statusCode: 304, headers: common };
   }
   return {
