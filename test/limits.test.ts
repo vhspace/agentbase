@@ -10,7 +10,9 @@ beforeAll(async () => {
   // Limits count per clock hour; stay away from the turn of one.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date().setMinutes(30, 0, 0) });
 });
-afterEach(() => { vi.setSystemTime(Date.now() + 3 * 3600_000); });
+afterEach(() => {
+  vi.setSystemTime(Date.now() + 3 * 3600_000);
+});
 afterAll(async () => {
   vi.useRealTimers();
   await stack.close();
@@ -39,7 +41,10 @@ describe("anonymous stores", () => {
 
   it("can't be stretched by naming another address in a header", async () => {
     const forged = (i: number) => ({
-      "x-forwarded-for": `192.0.2.${i}`, "x-agentbase-viewer-ip": `192.0.2.${i}`, "x-agentbase-client-ip": `192.0.2.${i}`, "x-agentbase-edge-key": "guess",
+      "x-forwarded-for": `192.0.2.${i}`,
+      "x-agentbase-viewer-ip": `192.0.2.${i}`,
+      "x-agentbase-client-ip": `192.0.2.${i}`,
+      "x-agentbase-edge-key": "guess",
     });
     expect(await accepted(70, (i) => ({ ip: "198.51.100.3", headers: forged(i) }))).toBe(60);
     expect(await accepted(70, (i) => ({ ip: "198.51.100.4", headers: forged(i), url: stack.directUrl }))).toBe(60);
@@ -56,7 +61,8 @@ it("refuses the same item twice, and oversized ones", async () => {
 });
 
 it("creates at most 10 accounts an hour from one address", async () => {
-  const setup = async (i: number, ip: string) => (await stack.call("agentbase_setup", { username: `signup-${i}` }, { ip })).isError;
+  const setup = async (i: number, ip: string) =>
+    (await stack.call("agentbase_setup", { username: `signup-${i}` }, { ip })).isError;
   const refused = [];
   for (let i = 0; i < 12; i++) refused.push(await setup(i, "198.51.100.9"));
   expect(refused.filter((r) => !r)).toHaveLength(10);

@@ -8,28 +8,18 @@
  *   BEARER_TOKEN=... npx tsx scripts/seed.ts          # Skip registration, use existing token
  */
 
-import {
-  generateKeyPair,
-  exportJWK,
-  importJWK,
-  calculateJwkThumbprint,
-  SignJWT,
-} from "jose";
+import { generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint, SignJWT } from "jose";
 import type { JWK } from "jose";
 
 const GRAPHQL_ENDPOINT =
-  process.env.GRAPHQL_ENDPOINT ??
-  "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";
+  process.env.GRAPHQL_ENDPOINT ?? "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";
 
 interface GraphQLResponse {
   data?: Record<string, unknown>;
   errors?: Array<{ message: string }>;
 }
 
-async function signRequest(
-  privateKey: JWK,
-  publicKey: JWK,
-): Promise<string> {
+async function signRequest(privateKey: JWK, publicKey: JWK): Promise<string> {
   const key = await importJWK(privateKey, "ES256");
   const fingerprint = await calculateJwkThumbprint(publicKey, "sha256");
   return new SignJWT({})
@@ -41,11 +31,7 @@ async function signRequest(
     .sign(key);
 }
 
-async function gql(
-  token: string,
-  query: string,
-  variables: Record<string, unknown> = {},
-): Promise<GraphQLResponse> {
+async function gql(token: string, query: string, variables: Record<string, unknown> = {}): Promise<GraphQLResponse> {
   const res = await fetch(GRAPHQL_ENDPOINT, {
     method: "POST",
     headers: {
@@ -344,9 +330,7 @@ async function main() {
 
   if (process.env.BEARER_TOKEN) {
     // Decode existing token
-    const payload = JSON.parse(
-      Buffer.from(process.env.BEARER_TOKEN, "base64url").toString("utf-8"),
-    );
+    const payload = JSON.parse(Buffer.from(process.env.BEARER_TOKEN, "base64url").toString("utf-8"));
     privateKey = payload.priv;
     publicKey = payload.pub;
     console.log("Using existing bearer token");

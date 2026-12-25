@@ -50,17 +50,22 @@ function run(command, { cwd = process.cwd(), show = false, check = true } = {}) 
   const [file, ...args] = command;
   const stdio = show ? "inherit" : "pipe";
   const { status, stdout, stderr, error } = spawnSync(file, args, {
-    cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", stdio, stdio],
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+    stdio: ["ignore", stdio, stdio],
   });
   if (error) throw new Stop(`${file}: ${error.message}`);
-  if (check && status !== 0) throw new Stop(`${command.join(" ")} failed (exit ${status})\n${stdout ?? ""}${stderr ?? ""}`);
+  if (check && status !== 0)
+    throw new Stop(`${command.join(" ")} failed (exit ${status})\n${stdout ?? ""}${stderr ?? ""}`);
   return { status, stdout: (stdout ?? "").trim() };
 }
 const git = (...args) => run(["git", ...args]).stdout;
 
 // Never deleted or replaced from here. A new table or bucket would be empty,
 // and a new API or distribution has a new address.
-const PRECIOUS = /^(aws:(dynamodb:Table|appsync:GraphQLApi|cloudfront:Distribution|s3:Bucket(V2)?)|sst:aws:(Dynamo|AppSync|StaticSite|Bucket|Vector))$|s3vectors/i;
+const PRECIOUS =
+  /^(aws:(dynamodb:Table|appsync:GraphQLApi|cloudfront:Distribution|s3:Bucket(V2)?)|sst:aws:(Dynamo|AppSync|StaticSite|Bucket|Vector))$|s3vectors/i;
 // Replaced whenever code changes: the uploaded zips, and the site's empty build step.
 const ROUTINE = /^(aws:s3:BucketObjectv2|command:local:Command)$/;
 
@@ -70,8 +75,14 @@ async function sst([file, ...args], dir) {
   rmSync(log, { force: true });
   const child = spawn(file, args, { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
-  for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
-    from.setEncoding("utf8").on("data", (text) => { output += text; to.write(text); });
+  for (const [from, to] of [
+    [child.stdout, process.stdout],
+    [child.stderr, process.stderr],
+  ]) {
+    from.setEncoding("utf8").on("data", (text) => {
+      output += text;
+      to.write(text);
+    });
   }
   const [status] = await once(child, "close");
   return {
@@ -83,11 +94,22 @@ async function sst([file, ...args], dir) {
 
 /** The resources a deploy would delete or replace. */
 function removals({ status, log }) {
-  const found = [...log.matchAll(/^ (?:\+-|- ) +(\S+) (\S+) (?:replace|delete)/gm)].map(([, type, name]) => ({ type, name }));
+  const found = [...log.matchAll(/^ (?:\+-|- ) +(\S+) (\S+) (?:replace|delete)/gm)].map(([, type, name]) => ({
+    type,
+    name,
+  }));
   // The log ends with totals. If they are missing or don't add up, don't guess.
   const summary = log.split(/^Resources:$/m)[1] ?? "";
-  const total = [...summary.matchAll(/^ +(?:\+-|- ) *(\d+) to (?:replace|delete)/gm)].reduce((sum, m) => sum + Number(m[1]), 0);
-  if (status !== 0 || !log.startsWith("Previewing update") || !/\bunchanged\b/.test(summary) || found.length !== total) {
+  const total = [...summary.matchAll(/^ +(?:\+-|- ) *(\d+) to (?:replace|delete)/gm)].reduce(
+    (sum, m) => sum + Number(m[1]),
+    0,
+  );
+  if (
+    status !== 0 ||
+    !log.startsWith("Previewing update") ||
+    !/\bunchanged\b/.test(summary) ||
+    found.length !== total
+  ) {
     throw new Stop("The diff didn't finish or can't be read, so there is no telling what a deploy would do.");
   }
   return found;
@@ -98,7 +120,9 @@ async function guardDiff(dir) {
   const removed = removals(await sst(DIFF, dir)).filter((r) => !ROUTINE.test(r.type));
   const precious = removed.filter((r) => PRECIOUS.test(r.type));
   if (precious.length) {
-    throw new Stop(`This would delete or replace ${list(precious)}, which holds data or a public address. Not from here.`);
+    throw new Stop(
+      `This would delete or replace ${list(precious)}, which holds data or a public address. Not from here.`,
+    );
   }
   const unexpected = removed.filter((r) => !options["allow-delete"].includes(r.name));
   if (unexpected.length) {
@@ -132,7 +156,11 @@ async function verifyCode(dir) {
   let stale = built;
   for (let attempt = 0; attempt < 6 && stale.length; attempt++) {
     if (attempt) await sleep(10 * SECOND);
-    const live = new Set(run(["aws", "lambda", "list-functions", "--query", "Functions[].CodeSha256", "--output", "text"]).stdout.split(/\s+/));
+    const live = new Set(
+      run(["aws", "lambda", "list-functions", "--query", "Functions[].CodeSha256", "--output", "text"]).stdout.split(
+        /\s+/,
+      ),
+    );
     stale = built.filter(({ sha }) => !live.has(sha));
   }
   if (stale.length) throw new Stop(`Still running other code: ${stale.map((f) => f.name).join(", ")}`);
@@ -140,8 +168,19 @@ async function verifyCode(dir) {
 }
 
 const firing = () =>
-  run(["aws", "cloudwatch", "describe-alarms", "--state-value", "ALARM", "--query", "MetricAlarms[].AlarmName", "--output", "text"])
-    .stdout.split(/\s+/).filter(Boolean);
+  run([
+    "aws",
+    "cloudwatch",
+    "describe-alarms",
+    "--state-value",
+    "ALARM",
+    "--query",
+    "MetricAlarms[].AlarmName",
+    "--output",
+    "text",
+  ])
+    .stdout.split(/\s+/)
+    .filter(Boolean);
 
 async function watch(before) {
   const minutes = Number(options.watch);
@@ -173,7 +212,8 @@ async function ship(dir, commit) {
   git("update-ref", "refs/releases/good", commit);
 }
 
-const released = (name) => run(["git", "rev-parse", "--verify", "--quiet", `refs/releases/${name}`], { check: false }).stdout;
+const released = (name) =>
+  run(["git", "rev-parse", "--verify", "--quiet", `refs/releases/${name}`], { check: false }).stdout;
 
 async function release() {
   step("Is this main, pushed, and green?");
@@ -182,7 +222,23 @@ async function release() {
   if (git("status", "--porcelain")) throw new Stop("There are uncommitted changes.");
   if (head !== git("rev-parse", "origin/main")) throw new Stop("HEAD isn't origin/main. Push or pull first.");
   for (let waited = 0; ; waited++) {
-    const [ci] = JSON.parse(run(["gh", "run", "list", "--workflow", "ci.yml", "--branch", "main", "--commit", head, "--limit", "1", "--json", "status,conclusion,url"]).stdout);
+    const [ci] = JSON.parse(
+      run([
+        "gh",
+        "run",
+        "list",
+        "--workflow",
+        "ci.yml",
+        "--branch",
+        "main",
+        "--commit",
+        head,
+        "--limit",
+        "1",
+        "--json",
+        "status,conclusion,url",
+      ]).stdout,
+    );
     if (ci?.status === "completed") {
       if (ci.conclusion !== "success") throw new Stop(`CI ended in ${ci.conclusion}: ${ci.url}`);
       break;
@@ -228,7 +284,9 @@ async function rollback(target = released("previous")) {
   } finally {
     git("worktree", "remove", "--force", dir);
   }
-  console.log(`\nProduction is back on ${commit.slice(0, 9)}. main still has the newer code: revert it there, or the next release brings it back.`);
+  console.log(
+    `\nProduction is back on ${commit.slice(0, 9)}. main still has the newer code: revert it there, or the next release brings it back.`,
+  );
 }
 
 async function withRollbackAdvice(previous, work) {

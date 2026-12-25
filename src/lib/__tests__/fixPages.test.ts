@@ -57,7 +57,10 @@ describe("fix pages", () => {
 
   it("split a summary into paragraphs without losing or reordering text", () => {
     for (const fix of fixes) {
-      const text = pages.paragraphs(fix.summary).replace(/^<p>|<\/p>$/g, "").replaceAll("</p>\n<p>", " ");
+      const text = pages
+        .paragraphs(fix.summary)
+        .replace(/^<p>|<\/p>$/g, "")
+        .replaceAll("</p>\n<p>", " ");
       expect(text).toBe(pages.inlineCode(fix.summary));
     }
   });

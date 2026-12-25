@@ -21,7 +21,10 @@ describe("loadServerKeys", () => {
   it("rejects keys that are not P-256 private JWKs with a kid", () => {
     expect(() => loadServerKeys({ OAUTH_SIGNING_KEY: "nope", OAUTH_ISSUER: ISS })).toThrow(/valid JSON/);
     expect(() =>
-      loadServerKeys({ OAUTH_SIGNING_KEY: JSON.stringify({ kty: "EC", crv: "P-256", x: "a", y: "b" }), OAUTH_ISSUER: ISS }),
+      loadServerKeys({
+        OAUTH_SIGNING_KEY: JSON.stringify({ kty: "EC", crv: "P-256", x: "a", y: "b" }),
+        OAUTH_ISSUER: ISS,
+      }),
     ).toThrow(/private JWK with a kid/);
   });
 

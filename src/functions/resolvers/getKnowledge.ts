@@ -2,9 +2,7 @@ import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { AppError } from "../../lib/errors.js";
 
-export async function handler(
-  event: AppSyncResolverEvent<{ id: string }>,
-) {
+export async function handler(event: AppSyncResolverEvent<{ id: string }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
   // Anonymous callers may read public items.
   const userId = identity?.resolverContext?.userId;

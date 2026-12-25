@@ -25,9 +25,4 @@ export const oauthFn = new sst.aws.Function("OAuthServer", {
 });
 
 // Paths on mcp.agentbase.tools that the OAuth Lambda serves instead of the MCP server.
-export const OAUTH_PATHS = [
-  "/.well-known/*",
-  "/register",
-  "/authorize",
-  "/token",
-];
+export const OAUTH_PATHS = ["/.well-known/*", "/register", "/authorize", "/token"];

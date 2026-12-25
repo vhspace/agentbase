@@ -1,10 +1,4 @@
-import {
-  importJWK,
-  jwtVerify,
-  calculateJwkThumbprint,
-  type JWK,
-  type JWTPayload,
-} from "jose";
+import { importJWK, jwtVerify, calculateJwkThumbprint, type JWK, type JWTPayload } from "jose";
 
 export async function computeFingerprint(jwk: JWK): Promise<string> {
   return calculateJwkThumbprint(jwk, "sha256");
@@ -16,10 +10,7 @@ export function validatePublicKey(jwk: unknown): jwk is JWK {
   return key.kty === "EC" && key.crv === "P-256" && typeof key.x === "string" && typeof key.y === "string";
 }
 
-export async function verifyJwt(
-  token: string,
-  publicKeyJwk: JWK,
-): Promise<JWTPayload> {
+export async function verifyJwt(token: string, publicKeyJwk: JWK): Promise<JWTPayload> {
   const publicKey = await importJWK(publicKeyJwk, "ES256");
   const { payload } = await jwtVerify(token, publicKey, {
     algorithms: ["ES256"],

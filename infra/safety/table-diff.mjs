@@ -19,18 +19,41 @@ if (!restored || !live || (flag && !(flag === "--put-back" && ["missing", "chang
   process.exit(2);
 }
 const aws = (...args) => {
-  const out = execFileSync("aws", ["dynamodb", ...args, "--output", "json"], { encoding: "utf8", maxBuffer: 1 << 30, env: { ...process.env, AWS_PAGER: "" } });
+  const out = execFileSync("aws", ["dynamodb", ...args, "--output", "json"], {
+    encoding: "utf8",
+    maxBuffer: 1 << 30,
+    env: { ...process.env, AWS_PAGER: "" },
+  });
   return out.trim() ? JSON.parse(out) : {};
 };
 const keyNames = aws("describe-table", "--table-name", live).Table.KeySchema.map((k) => k.AttributeName);
-const stable = (v) => (Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])])) : v);
-const rows = (table) => new Map(aws("scan", "--table-name", table, "--consistent-read").Items.map((item) => [JSON.stringify(keyNames.map((k) => item[k])), item]));
+const stable = (v) =>
+  Array.isArray(v)
+    ? v.map(stable)
+    : v && typeof v === "object"
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, stable(v[k])]),
+        )
+      : v;
+const rows = (table) =>
+  new Map(
+    aws("scan", "--table-name", table, "--consistent-read").Items.map((item) => [
+      JSON.stringify(keyNames.map((k) => item[k])),
+      item,
+    ]),
+  );
 
 const old = rows(restored);
 const now = rows(live);
 const missing = [...old].filter(([k]) => !now.has(k)).map(([, v]) => v);
-const changed = [...old].filter(([k, v]) => now.has(k) && JSON.stringify(stable(v)) !== JSON.stringify(stable(now.get(k)))).map(([, v]) => v);
-console.log(`restored ${old.size}, live ${now.size}: ${missing.length} missing, ${changed.length} changed, ${[...now.keys()].filter((k) => !old.has(k)).length} new since`);
+const changed = [...old]
+  .filter(([k, v]) => now.has(k) && JSON.stringify(stable(v)) !== JSON.stringify(stable(now.get(k))))
+  .map(([, v]) => v);
+console.log(
+  `restored ${old.size}, live ${now.size}: ${missing.length} missing, ${changed.length} changed, ${[...now.keys()].filter((k) => !old.has(k)).length} new since`,
+);
 if (!flag) process.exit(0);
 
 const put = which === "missing" ? missing : changed;

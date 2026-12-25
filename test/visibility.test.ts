@@ -25,11 +25,16 @@ const store = async (args: Record<string, unknown>, token?: string) => {
   if (isError) throw new Error(text);
   return text.split(" ")[3];
 };
-const everyoneElse = (): Array<[string, string | undefined]> => [["anonymous", undefined], ["another account", stranger]];
+const everyoneElse = (): Array<[string, string | undefined]> => [
+  ["anonymous", undefined],
+  ["another account", stranger],
+];
 
 describe("a private item", () => {
   let id: string;
-  beforeEach(async () => { id = await store({ visibility: "private" }, owner); });
+  beforeEach(async () => {
+    id = await store({ visibility: "private" }, owner);
+  });
 
   /** Try every read there is and fail if any of them shows the item. */
   async function expectHidden() {
@@ -69,7 +74,10 @@ describe("a private item", () => {
   });
 
   it("can't be changed or deleted by another account", async () => {
-    for (const [tool, args] of [["agentbase_update_knowledge", { visibility: "public" }], ["agentbase_delete_knowledge", {}]] as const) {
+    for (const [tool, args] of [
+      ["agentbase_update_knowledge", { visibility: "public" }],
+      ["agentbase_delete_knowledge", {}],
+    ] as const) {
       expect((await stack.call(tool, { id, ...args }, { token: stranger })).isError).toBe(true);
     }
     await expectHidden();
@@ -80,13 +88,23 @@ describe("a private item", () => {
 describe("an anonymous item", () => {
   let id: string;
   const row = async () => (await stack.rows()).find((r) => r.knowledgeId === id);
-  beforeEach(async () => { id = await store({}); });
+  beforeEach(async () => {
+    id = await store({});
+  });
 
   it("can't be updated or deleted by anyone", async () => {
     const before = await row();
-    for (const [name, args] of [["agentbase_update_knowledge", { content: "changed" }], ["agentbase_delete_knowledge", {}]] as const) {
+    for (const [name, args] of [
+      ["agentbase_update_knowledge", { content: "changed" }],
+      ["agentbase_delete_knowledge", {}],
+    ] as const) {
       expect((await stack.call(name, { id, ...args }, { token: owner })).isError).toBe(true);
-      const { body } = await stack.rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: { id, ...args } } });
+      const { body } = await stack.rpc({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: { id, ...args } },
+      });
       expect(body.error.message).toContain("not found");
     }
     const viaApi = await stack.graphql("mutation($id: ID!) { deleteKnowledge(id: $id) }", { id }, "Bearer anonymous");
@@ -97,7 +115,10 @@ describe("an anonymous item", () => {
   it("can't be private, and keeps its author's address to itself", async () => {
     await expect(store({ visibility: "private" })).rejects.toThrow("Anonymous items are always public");
     expect((await row())?.sourceIp).toBe(`203.0.113.${run - 1}`);
-    for (const [tool, args] of [["agentbase_get_knowledge", { id }], ["agentbase_search", { query: SECRET, limit: 100 }]] as const) {
+    for (const [tool, args] of [
+      ["agentbase_get_knowledge", { id }],
+      ["agentbase_search", { query: SECRET, limit: 100 }],
+    ] as const) {
       const { text } = await stack.call(tool, args);
       expect(text).toContain(id);
       expect(text).not.toContain("203.0.113.");

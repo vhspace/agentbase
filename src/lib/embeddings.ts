@@ -1,7 +1,4 @@
-import {
-  BedrockRuntimeClient,
-  InvokeModelCommand,
-} from "@aws-sdk/client-bedrock-runtime";
+import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import {
   S3VectorsClient,
   PutVectorsCommand,
@@ -27,20 +24,18 @@ async function ensureVectorIndex(): Promise<void> {
   if (vectorIndexReady) return;
 
   try {
-    const { indexes } = await s3VectorsClient.send(
-      new ListIndexesCommand({ vectorBucketName: VECTOR_BUCKET }),
-    );
+    const { indexes } = await s3VectorsClient.send(new ListIndexesCommand({ vectorBucketName: VECTOR_BUCKET }));
     if (indexes?.some((idx) => idx.indexName === VECTOR_INDEX)) {
       vectorIndexReady = true;
       return;
     }
   } catch (err: unknown) {
-    if ((err as { name?: string }).name === "VectorBucketNotFoundException" ||
-        (err as { name?: string }).name === "NotFoundException") {
+    if (
+      (err as { name?: string }).name === "VectorBucketNotFoundException" ||
+      (err as { name?: string }).name === "NotFoundException"
+    ) {
       logger.info("Creating vector bucket", { bucket: VECTOR_BUCKET });
-      await s3VectorsClient.send(
-        new CreateVectorBucketCommand({ vectorBucketName: VECTOR_BUCKET }),
-      );
+      await s3VectorsClient.send(new CreateVectorBucketCommand({ vectorBucketName: VECTOR_BUCKET }));
     } else {
       throw err;
     }
@@ -137,9 +132,10 @@ export async function queryVectors(
       indexName: VECTOR_INDEX,
       queryVector: { float32: embedding },
       topK,
-      filter: filterConditions.length > 0
-        ? { $and: [{ visibility: { $eq: "public" } }, ...filterConditions] }
-        : { visibility: { $eq: "public" } },
+      filter:
+        filterConditions.length > 0
+          ? { $and: [{ visibility: { $eq: "public" } }, ...filterConditions] }
+          : { visibility: { $eq: "public" } },
       returnMetadata: true,
       returnDistance: true,
     }),

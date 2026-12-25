@@ -37,7 +37,8 @@ let root: string;
 let repo: string;
 let fake: string;
 let env: NodeJS.ProcessEnv;
-const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, env, encoding: "utf8", stdio: "pipe" }).trim();
+const git = (...args: string[]) =>
+  execFileSync("git", args, { cwd: repo, env, encoding: "utf8", stdio: "pipe" }).trim();
 const say = (name: string, text: string) => writeFileSync(join(fake, name), text);
 const deployed = () => (existsSync(join(fake, "deployed")) ? readFileSync(join(fake, "deployed"), "utf8") : undefined);
 
@@ -49,7 +50,11 @@ function commit(message: string) {
   return git("rev-parse", "HEAD");
 }
 function run(...args: string[]) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/release.mjs", ...args, "--watch", "1"], { cwd: repo, env, encoding: "utf8" });
+  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/release.mjs", ...args, "--watch", "1"], {
+    cwd: repo,
+    env,
+    encoding: "utf8",
+  });
   return { status, output: stdout + stderr };
 }
 
@@ -66,7 +71,10 @@ beforeEach(() => {
     FAKE: fake,
     RELEASE_SECOND_MS: "1",
     GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com",
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.com",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.com",
   };
   execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(root, "origin.git")], { env });
   git("init", "-q", "-b", "main");
@@ -145,10 +153,20 @@ describe("before a deploy", () => {
 describe("after a deploy", () => {
   it.each([
     ["the tool fails", () => say("deploy.exit", "1"), "exited with 1"],
-    ["it says Complete but logged an error", () => say("deploy.log", "    error: failed to compute asset hash"), "failed to compute asset hash"],
+    [
+      "it says Complete but logged an error",
+      () => say("deploy.log", "    error: failed to compute asset hash"),
+      "failed to compute asset hash",
+    ],
     ["it doesn't say Complete", () => say("deploy.out", "✕  Interrupted"), "never said Complete"],
     ["the functions still run other code", () => say("stuck", ""), "Still running other code: McpServer"],
-    ["the smoke test fails", () => { env.SMOKE_EXIT = "1"; }, "smoke.mjs failed"],
+    [
+      "the smoke test fails",
+      () => {
+        env.SMOKE_EXIT = "1";
+      },
+      "smoke.mjs failed",
+    ],
   ])("says how to go back when %s", (_why, breakIt, reason) => {
     expect(run().status).toBe(0);
     commit("second");
@@ -162,7 +180,10 @@ describe("after a deploy", () => {
   it("stops when a new alarm fires, but not for one that was already on", () => {
     say("alarms", "Old");
     expect(run().status).toBe(0);
-    writeFileSync(join(repo, "scripts/smoke.mjs"), `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(fake, "alarms"))}, "Old McpServerErrors");`);
+    writeFileSync(
+      join(repo, "scripts/smoke.mjs"),
+      `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(fake, "alarms"))}, "Old McpServerErrors");`,
+    );
     commit("second");
     const { status, output } = run();
     expect(status).toBe(1);

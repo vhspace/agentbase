@@ -11,9 +11,7 @@ import type { UpdateKnowledgeInput } from "../../lib/types.js";
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024;
 
-export async function handler(
-  event: AppSyncResolverEvent<{ id: string; input: UpdateKnowledgeInput }>,
-) {
+export async function handler(event: AppSyncResolverEvent<{ id: string; input: UpdateKnowledgeInput }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
   const userId = identity?.resolverContext?.userId;
   if (!userId) {
@@ -33,10 +31,7 @@ export async function handler(
 
   // Validate topic if provided
   if (input.topic && !TOPIC_RE.test(input.topic)) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens",
-    );
+    throw new AppError("VALIDATION_ERROR", "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens");
   }
 
   assertLabels(input);
@@ -49,7 +44,10 @@ export async function handler(
     }
   }
 
-  if ((input.visibility ?? existing.visibility) === "public" && (input.content !== undefined || existing.visibility !== "public")) {
+  if (
+    (input.visibility ?? existing.visibility) === "public" &&
+    (input.content !== undefined || existing.visibility !== "public")
+  ) {
     assertNoCredential(input.content ?? existing.content);
   }
 

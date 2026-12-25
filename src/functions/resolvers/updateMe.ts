@@ -4,9 +4,7 @@ import { AppError } from "../../lib/errors.js";
 import { assertProfileSize } from "../../lib/users.js";
 import type { UpdateUserInput } from "../../lib/types.js";
 
-export async function handler(
-  event: AppSyncResolverEvent<{ input: UpdateUserInput }>,
-) {
+export async function handler(event: AppSyncResolverEvent<{ input: UpdateUserInput }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
   const userId = identity?.resolverContext?.userId;
   if (!userId) {
@@ -21,9 +19,7 @@ export async function handler(
   if (input.currentTask !== undefined) updates.currentTask = input.currentTask;
   if (input.longTermGoal !== undefined) updates.longTermGoal = input.longTermGoal;
 
-  const { data: user } = await UserEntity.patch({ userId })
-    .set(updates)
-    .go({ response: "all_new" });
+  const { data: user } = await UserEntity.patch({ userId }).set(updates).go({ response: "all_new" });
 
   const { publicKey: _, ...publicUser } = user;
   return publicUser;

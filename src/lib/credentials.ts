@@ -26,6 +26,9 @@ export function findCredential(content: unknown): string | undefined {
 export function assertNoCredential(content: unknown): void {
   const kind = findCredential(content);
   if (kind) {
-    throw new AppError("VALIDATION_ERROR", `This looks like it contains a credential (${kind}), and public items are readable by anyone. Remove it and store the item again.`);
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `This looks like it contains a credential (${kind}), and public items are readable by anyone. Remove it and store the item again.`,
+    );
   }
 }

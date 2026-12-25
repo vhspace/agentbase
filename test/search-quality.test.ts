@@ -20,7 +20,9 @@ const recording: Embedder = {
     if (question >= 0) return [question];
     const item = SEED_ITEMS.findIndex((i) => JSON.stringify(i.content) === text);
     if (item >= 0) return [item];
-    throw new Error(`The text sent to the embedding model changed, so the recorded scores no longer apply: ${text.slice(0, 80)}`);
+    throw new Error(
+      `The text sent to the embedding model changed, so the recorded scores no longer apply: ${text.slice(0, 80)}`,
+    );
   },
   similarity: ([question], [item]) => recorded[question].scores[titles[item]],
 };
@@ -30,7 +32,11 @@ beforeAll(async () => {
   stack = await startStack({ embedder: recording });
   const token = await stack.account("seeder");
   for (const { topic, content } of SEED_ITEMS) {
-    const stored = await stack.call("agentbase_store_knowledge", { topic, content: JSON.stringify(content) }, { token });
+    const stored = await stack.call(
+      "agentbase_store_knowledge",
+      { topic, content: JSON.stringify(content) },
+      { token },
+    );
     expect(stored).toMatchObject({ isError: false });
   }
 });

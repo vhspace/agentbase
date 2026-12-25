@@ -1,10 +1,4 @@
-import {
-  generateKeyPair,
-  exportJWK,
-  importJWK,
-  calculateJwkThumbprint,
-  SignJWT,
-} from "jose";
+import { generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint, SignJWT } from "jose";
 import type { JWK } from "jose";
 
 /**
@@ -14,9 +8,7 @@ import type { JWK } from "jose";
  * - bearer: an access token issued by the OAuth authorization server, passed
  *   through unchanged and verified by the AppSync authorizer via its iss.
  */
-export type Credential =
-  | { kind: "keypair"; privateKey: JWK; publicKey: JWK }
-  | { kind: "bearer"; token: string };
+export type Credential = { kind: "keypair"; privateKey: JWK; publicKey: JWK } | { kind: "bearer"; token: string };
 
 /** Parse an Authorization header into a credential, or undefined if absent or unusable. */
 export function parseAuthorization(header: string | undefined): Credential | undefined {
@@ -72,16 +64,11 @@ export function decodeToken(token: string): {
   privateKey: JWK;
   publicKey: JWK;
 } {
-  const payload = JSON.parse(
-    Buffer.from(token, "base64url").toString("utf-8"),
-  ) as TokenPayload;
+  const payload = JSON.parse(Buffer.from(token, "base64url").toString("utf-8")) as TokenPayload;
   return { privateKey: payload.priv, publicKey: payload.pub };
 }
 
-export async function signRequest(
-  privateKey: JWK,
-  publicKey: JWK,
-): Promise<string> {
+export async function signRequest(privateKey: JWK, publicKey: JWK): Promise<string> {
   const key = await importJWK(privateKey, "ES256");
   const fingerprint = await calculateJwkThumbprint(publicKey, "sha256");
   return new SignJWT({})

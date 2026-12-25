@@ -23,7 +23,8 @@ const RELEVANT = 0.5;
 const MAX_PER_SESSION = 8;
 const TIMEOUT_MS = 4000;
 
-const SIGNAL = /error|exception|fail|denied|not found|no such|cannot|can't|unable|invalid|fatal|panic|refused|timed? ?out|missing|unknown|unsupported|traceback|ERR!/i;
+const SIGNAL =
+  /error|exception|fail|denied|not found|no such|cannot|can't|unable|invalid|fatal|panic|refused|timed? ?out|missing|unknown|unsupported|traceback|ERR!/i;
 
 // A line shaped like a diagnostic: an error word right after any "tool:" or
 // "file:line:" prefixes. At most one space after a prefix, because grep -n
@@ -34,13 +35,57 @@ const DIAGNOSTIC =
 // Commands that set up the shell and never produce the error worth naming.
 const SETUP = new Set(["cd", "pushd", "popd", "export", "unset", "set", "source", ".", "true", ":"]);
 // Commands that run another command; the next word is the real one.
-const WRAPPERS = new Set(["sudo", "env", "time", "nohup", "nice", "command", "exec", "timeout", "npx", "pnpx", "bunx", "uvx"]);
+const WRAPPERS = new Set([
+  "sudo",
+  "env",
+  "time",
+  "nohup",
+  "nice",
+  "command",
+  "exec",
+  "timeout",
+  "npx",
+  "pnpx",
+  "bunx",
+  "uvx",
+]);
 const WRAPPER_VALUE_FLAGS = new Set(["-u", "-g", "-n", "-s", "-k", "-C"]);
 // Commands whose output is file or remote content, not their own messages.
 const READERS = new Set([
-  "grep", "egrep", "fgrep", "rg", "ugrep", "ag", "ack", "cat", "bat", "head", "tail", "sed", "awk", "less",
-  "more", "nl", "tac", "strings", "find", "fd", "ls", "eza", "tree", "diff", "jq", "yq", "cut", "sort",
-  "uniq", "wc", "xxd", "echo", "printf", "gh",
+  "grep",
+  "egrep",
+  "fgrep",
+  "rg",
+  "ugrep",
+  "ag",
+  "ack",
+  "cat",
+  "bat",
+  "head",
+  "tail",
+  "sed",
+  "awk",
+  "less",
+  "more",
+  "nl",
+  "tac",
+  "strings",
+  "find",
+  "fd",
+  "ls",
+  "eza",
+  "tree",
+  "diff",
+  "jq",
+  "yq",
+  "cut",
+  "sort",
+  "uniq",
+  "wc",
+  "xxd",
+  "echo",
+  "printf",
+  "gh",
 ]);
 const GIT_READERS = new Set(["show", "diff", "log", "grep", "blame", "cat-file", "ls-files", "stash", "reflog"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "fish", "env", "(eval)"]);
@@ -56,7 +101,10 @@ export function commandsIn(command) {
   let reads = false;
   for (const statement of text.split(/&&|\|\||;|\n/)) {
     const stages = statement.split("|").map((stage) => {
-      const w = stage.trim().split(/\s+/).filter((x) => x && !/^\w+=/.test(x));
+      const w = stage
+        .trim()
+        .split(/\s+/)
+        .filter((x) => x && !/^\w+=/.test(x));
       let i = 0;
       while (i < w.length - 1 && WRAPPERS.has(w[i])) {
         i += 1;
@@ -94,14 +142,23 @@ export function scrub(text, home = homedir()) {
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/]+@/gi, "$1")
     .replace(/(authorization["']?\s*[:=]\s*["']?)(?:(?:bearer|basic|token)\s+)?[^\s"',]+/gi, "$1<token>")
     .replace(/\b(bearer\s+)(?=\S*\d)[\w.~+/=-]{8,}/gi, "$1<token>")
-    .replace(/((?:password|passwd|pwd|secret|token|credential|(?:api|access|private)[_-]?key)["']?\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi, "$1<secret>")
-    .replace(/((?:password|passwd|pwd|secret|token|credential|(?:api|access|private)[_-]?key)["']?:\s*["']?)(?=[^\s"',]*\d)[^\s"',]{6,}/gi, "$1<secret>")
+    .replace(
+      /((?:password|passwd|pwd|secret|token|credential|(?:api|access|private)[_-]?key)["']?\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi,
+      "$1<secret>",
+    )
+    .replace(
+      /((?:password|passwd|pwd|secret|token|credential|(?:api|access|private)[_-]?key)["']?:\s*["']?)(?=[^\s"',]*\d)[^\s"',]{6,}/gi,
+      "$1<secret>",
+    )
     .replace(/\b(arn:aws[\w-]*:[\w-]*):[^\s"',)]*/g, "$1:<resource>")
     .replace(/\bPermission to \S+ denied to [^\s.]+/g, "Permission to <repo> denied to <user>")
     .replace(/\b(for (?:user|role)|account) (["']?)[\w.@-]+\2(?= \(|["':,.\s]*$|:)/gim, "$1 <user>")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>")
-    .replace(/\b(?=[0-9a-f:]*\d)(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:)+(?::[0-9a-f]{1,4})+)\b/gi, "<ip>")
+    .replace(
+      /\b(?=[0-9a-f:]*\d)(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:)+(?::[0-9a-f]{1,4})+)\b/gi,
+      "<ip>",
+    )
     .replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1")
     .replace(/\b(?:sk|pk|ghp|gho|github_pat|glpat|xox[abp]|AKIA|ASIA)[-_A-Za-z0-9]{8,}/g, "<token>")
     .replace(/\b[A-Za-z0-9+/_-]{32,}={0,2}/g, "<token>")
@@ -166,7 +223,10 @@ export function relevantHits(text, floor = RELEVANT) {
  *  control characters and invisible characters go; quotes are escaped. */
 function quote(text) {
   return JSON.stringify(
-    text.replace(/[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069]/gu, "").replace(/[\s\u0000-\u001F\u007F-\u009F]+/g, " ").trim(),
+    text
+      .replace(/[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069]/gu, "")
+      .replace(/[\s\u0000-\u001F\u007F-\u009F]+/g, " ")
+      .trim(),
   );
 }
 
@@ -184,10 +244,14 @@ export function formatContext(hits) {
 function seen(sessionId, query) {
   const file = join(tmpdir(), `agentbase-hook-${String(sessionId || "none").replace(/[^\w-]/g, "")}.json`);
   let state = { queries: [] };
-  try { state = JSON.parse(readFileSync(file, "utf8")); } catch {}
+  try {
+    state = JSON.parse(readFileSync(file, "utf8"));
+  } catch {}
   if (state.queries.includes(query) || state.queries.length >= MAX_PER_SESSION) return true;
   state.queries.push(query);
-  try { writeFileSync(file, JSON.stringify(state), { mode: 0o600 }); } catch {}
+  try {
+    writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+  } catch {}
   return false;
 }
 
@@ -229,5 +293,7 @@ async function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((e) => { if (process.env.AGENTBASE_HOOK_DEBUG) console.error(e); });
+  main().catch((e) => {
+    if (process.env.AGENTBASE_HOOK_DEBUG) console.error(e);
+  });
 }

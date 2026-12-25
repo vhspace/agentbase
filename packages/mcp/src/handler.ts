@@ -1,7 +1,4 @@
-import type {
-  APIGatewayProxyEventV2,
-  APIGatewayProxyStructuredResultV2,
-} from "aws-lambda";
+import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { createMcpServer } from "./index.js";
 import { serveMcp } from "./mcpHttp.js";
 import { parseAuthorization } from "./auth.js";
@@ -10,10 +7,7 @@ import { classifyClient } from "./clientKind.js";
 import { clientIpFrom } from "./clientIp.js";
 import { serveDiscovery } from "./serverCard.js";
 
-
-export async function handler(
-  event: APIGatewayProxyEventV2,
-): Promise<APIGatewayProxyStructuredResultV2> {
+export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
   const { method } = event.requestContext.http;
   const path = event.rawPath;
   const start = Date.now();
@@ -112,12 +106,7 @@ export async function handler(
   const request = new Request(url, {
     method,
     headers,
-    body:
-      event.body != null
-        ? event.isBase64Encoded
-          ? Buffer.from(event.body, "base64")
-          : event.body
-        : undefined,
+    body: event.body != null ? (event.isBase64Encoded ? Buffer.from(event.body, "base64") : event.body) : undefined,
   });
 
   // Parse the Authorization header: a legacy keypair token or an OAuth access token.

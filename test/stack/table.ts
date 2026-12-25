@@ -14,7 +14,17 @@ interface TableArgs {
 /** The keys and indexes production has, read from infra/database.ts. */
 async function tableArgs(): Promise<TableArgs> {
   let args: TableArgs | undefined;
-  Object.assign(globalThis, { sst: { aws: { Dynamo: class { constructor(_name: string, a: TableArgs) { args = a; } } } } });
+  Object.assign(globalThis, {
+    sst: {
+      aws: {
+        Dynamo: class {
+          constructor(_name: string, a: TableArgs) {
+            args = a;
+          }
+        },
+      },
+    },
+  });
   // The name is built at run time so type checks don't pull in infra/, which
   // needs SST's generated types.
   await import(/* @vite-ignore */ new URL("../../infra/database.ts", import.meta.url).href);

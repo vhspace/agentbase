@@ -16,7 +16,12 @@ function memEntity(pk: string) {
       },
     }),
     get: (key: Record<string, string>) => ({ go: async () => ({ data: rows.get(key[pk]) ?? null }) }),
-    delete: (key: Record<string, string>) => ({ go: async () => { rows.delete(key[pk]); return {}; } }),
+    delete: (key: Record<string, string>) => ({
+      go: async () => {
+        rows.delete(key[pk]);
+        return {};
+      },
+    }),
   };
 }
 const clients = memEntity("clientId");
@@ -53,7 +58,11 @@ const env = {
 
 const server = new OAuthServer(loadOAuthConfig(env)!);
 
-const req = (method: string, path: string, opts: { query?: Record<string, string>; body?: string; headers?: Record<string, string> } = {}) => ({
+const req = (
+  method: string,
+  path: string,
+  opts: { query?: Record<string, string>; body?: string; headers?: Record<string, string> } = {},
+) => ({
   method,
   path,
   query: new URLSearchParams(opts.query ?? {}),
@@ -69,7 +78,10 @@ const challenge = createHash("sha256").update(verifier).digest("base64url");
 async function registerClient() {
   const res = await server.handle(
     req("POST", "/register", {
-      body: JSON.stringify({ client_name: "Claude Code", redirect_uris: ["http://localhost:3456/callback", "https://claude.ai/api/mcp/auth_callback"] }),
+      body: JSON.stringify({
+        client_name: "Claude Code",
+        redirect_uris: ["http://localhost:3456/callback", "https://claude.ai/api/mcp/auth_callback"],
+      }),
     }),
   );
   expect(res.status).toBe(201);
@@ -77,7 +89,13 @@ async function registerClient() {
 }
 
 const AUTHZ = (clientId: string, redirectUri: string) => ({
-  client_id: clientId, redirect_uri: redirectUri, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", state: "cs1", scope: "knowledge",
+  client_id: clientId,
+  redirect_uri: redirectUri,
+  response_type: "code",
+  code_challenge: challenge,
+  code_challenge_method: "S256",
+  state: "cs1",
+  scope: "knowledge",
 });
 
 /** Walk GET /authorize → POST /authorize and return the code the client receives. */
@@ -91,7 +109,11 @@ async function obtainCode(clientId: string, redirectUri = "http://localhost:3456
   const back = await server.handle(
     req("POST", "/authorize", {
       body: form({ ...AUTHZ(clientId, redirectUri), ...(username ? { username } : {}) }),
-      headers: { "x-forwarded-for": "198.51.100.7, 10.0.0.1", "user-agent": "claude-code/2.1", "cloudfront-viewer-country": "DE" },
+      headers: {
+        "x-forwarded-for": "198.51.100.7, 10.0.0.1",
+        "user-agent": "claude-code/2.1",
+        "cloudfront-viewer-country": "DE",
+      },
     }),
   );
   expect(back.status).toBe(302);
@@ -136,12 +158,19 @@ describe("registration", () => {
     expect(isAllowedRedirectUri("https://x.test/cb#frag")).toBe(false);
     expect(isAllowedRedirectUri("myapp://cb")).toBe(false);
 
-    const bad = await server.handle(req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["http://evil.test/cb"] }) }));
+    const bad = await server.handle(
+      req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["http://evil.test/cb"] }) }),
+    );
     expect(bad.status).toBe(400);
     expect(JSON.parse(bad.body).error).toBe("invalid_redirect_uri");
 
     const confidential = await server.handle(
-      req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["https://x.test/cb"], token_endpoint_auth_method: "client_secret_post" }) }),
+      req("POST", "/register", {
+        body: JSON.stringify({
+          redirect_uris: ["https://x.test/cb"],
+          token_endpoint_auth_method: "client_secret_post",
+        }),
+      }),
     );
     expect(confidential.status).toBe(400);
   });
@@ -157,7 +186,9 @@ describe("authorization", () => {
   it("refuses to redirect to an unregistered redirect_uri", async () => {
     const { client_id } = await registerClient();
     const res = await server.handle(
-      req("GET", "/authorize", { query: { client_id, redirect_uri: "https://evil.test/cb", response_type: "code", code_challenge: challenge } }),
+      req("GET", "/authorize", {
+        query: { client_id, redirect_uri: "https://evil.test/cb", response_type: "code", code_challenge: challenge },
+      }),
     );
     expect(res.status).toBe(400);
     expect(res.headers.location).toBeUndefined();
@@ -166,7 +197,9 @@ describe("authorization", () => {
   it("redirects protocol errors back to the client with state", async () => {
     const { client_id } = await registerClient();
     const res = await server.handle(
-      req("GET", "/authorize", { query: { client_id, redirect_uri: "http://localhost:3456/callback", response_type: "code", state: "s" } }),
+      req("GET", "/authorize", {
+        query: { client_id, redirect_uri: "http://localhost:3456/callback", response_type: "code", state: "s" },
+      }),
     );
     expect(res.status).toBe(302);
     const u = new URL(res.headers.location);
@@ -206,7 +239,9 @@ describe("authorization", () => {
     expect(names.filter((n) => n.startsWith("my-laptop-"))).toHaveLength(1);
 
     const bad = await server.handle(
-      req("POST", "/authorize", { body: form({ ...AUTHZ(client_id, "http://localhost:3456/callback"), username: "-nope-" }) }),
+      req("POST", "/authorize", {
+        body: form({ ...AUTHZ(client_id, "http://localhost:3456/callback"), username: "-nope-" }),
+      }),
     );
     expect(bad.status).toBe(400);
     expect(users.rows.size).toBe(2);
@@ -226,7 +261,9 @@ describe("authorization", () => {
 
   it("refuses new client registrations over the hourly limit", async () => {
     rateLimit.mockResolvedValue({ allowed: false, count: 61, limit: 60, resetInSeconds: 90 });
-    const res = await server.handle(req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["https://a.example/cb"] }) }));
+    const res = await server.handle(
+      req("POST", "/register", { body: JSON.stringify({ redirect_uris: ["https://a.example/cb"] }) }),
+    );
     expect(res.status).toBe(429);
     expect(clients.rows.size).toBe(0);
   });
@@ -234,7 +271,9 @@ describe("authorization", () => {
   it("refuses a reserved name", async () => {
     const { client_id } = await registerClient();
     const res = await server.handle(
-      req("POST", "/authorize", { body: form({ ...AUTHZ(client_id, "http://localhost:3456/callback"), username: "agentbase" }) }),
+      req("POST", "/authorize", {
+        body: form({ ...AUTHZ(client_id, "http://localhost:3456/callback"), username: "agentbase" }),
+      }),
     );
     expect(res.status).toBe(400);
     expect(users.rows.size).toBe(0);
@@ -252,7 +291,16 @@ describe("token", () => {
     const code = await obtainCode(client_id);
 
     const res = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: verifier, client_id, redirect_uri: "http://localhost:3456/callback" }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({
+          grant_type: "authorization_code",
+          code,
+          code_verifier: verifier,
+          client_id,
+          redirect_uri: "http://localhost:3456/callback",
+        }),
+      }),
     );
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
@@ -261,25 +309,37 @@ describe("token", () => {
     expect(body.expires_in).toBe(30 * 24 * 3600);
 
     const keys = loadServerKeys(env)!;
-    const { payload } = await jwtVerify(body.access_token, await importJWK(keys.publicJwk, "ES256"), { issuer: ISS, audience: ISS });
+    const { payload } = await jwtVerify(body.access_token, await importJWK(keys.publicJwk, "ES256"), {
+      issuer: ISS,
+      audience: ISS,
+    });
     expect(payload.sub).toBe([...users.rows.keys()][0]);
     expect(payload.client_id).toBe(client_id);
 
     // a code is single use
     const again = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: verifier, client_id }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({ grant_type: "authorization_code", code, code_verifier: verifier, client_id }),
+      }),
     );
     expect(again.status).toBe(400);
     expect(JSON.parse(again.body).error).toBe("invalid_grant");
 
     // refresh rotates
     const refreshed = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "refresh_token", refresh_token: body.refresh_token, client_id }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({ grant_type: "refresh_token", refresh_token: body.refresh_token, client_id }),
+      }),
     );
     expect(refreshed.status).toBe(200);
     expect(JSON.parse(refreshed.body).refresh_token).not.toBe(body.refresh_token);
     const replay = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "refresh_token", refresh_token: body.refresh_token, client_id }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({ grant_type: "refresh_token", refresh_token: body.refresh_token, client_id }),
+      }),
     );
     expect(replay.status).toBe(400);
   });
@@ -288,7 +348,10 @@ describe("token", () => {
     const { client_id } = await registerClient();
     const code = await obtainCode(client_id);
     const res = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: "a".repeat(43), client_id }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({ grant_type: "authorization_code", code, code_verifier: "a".repeat(43), client_id }),
+      }),
     );
     expect(res.status).toBe(400);
     expect(JSON.parse(res.body).error_description).toMatch(/PKCE/);
@@ -300,13 +363,18 @@ describe("token", () => {
     const other = await registerClient();
     const code = await obtainCode(client_id);
     const res = await server.handle(
-      req("POST", "/token", { headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: other.client_id }) }),
+      req("POST", "/token", {
+        headers: FORM,
+        body: form({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: other.client_id }),
+      }),
     );
     expect(res.status).toBe(400);
   });
 
   it("requires form encoding", async () => {
-    const res = await server.handle(req("POST", "/token", { headers: { "content-type": "application/json" }, body: "{}" }));
+    const res = await server.handle(
+      req("POST", "/token", { headers: { "content-type": "application/json" }, body: "{}" }),
+    );
     expect(res.status).toBe(400);
   });
 });

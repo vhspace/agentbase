@@ -60,7 +60,11 @@ describe("website", () => {
 
   // Directories and old links point at sections that moved off the home page.
   it("sends old anchors to where the sections went", () => {
-    for (const [hash, to] of [["#privacy", "/privacy/"], ["#terms", "/terms/"], ["#mcp-url", "/docs/#mcp-url"]]) {
+    for (const [hash, to] of [
+      ["#privacy", "/privacy/"],
+      ["#terms", "/terms/"],
+      ["#mcp-url", "/docs/#mcp-url"],
+    ]) {
       expect(html).toContain(`"${hash}": "${to}"`);
     }
     expect(html).toContain('id="privacy"');

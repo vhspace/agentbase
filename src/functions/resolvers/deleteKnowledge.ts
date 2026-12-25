@@ -4,9 +4,7 @@ import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { deleteVector } from "../../lib/embeddings.js";
 import { AppError } from "../../lib/errors.js";
 
-async function resolve(
-  event: AppSyncResolverEvent<{ id: string }>,
-) {
+async function resolve(event: AppSyncResolverEvent<{ id: string }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
   const userId = identity?.resolverContext?.userId;
   if (!userId) {

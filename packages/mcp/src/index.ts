@@ -175,8 +175,7 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
     "agentbase_introspect",
     {
       title: "Introspect Schema",
-      description:
-        "Return the full AgentBase GraphQL schema for reference. No authentication required.",
+      description: "Return the full AgentBase GraphQL schema for reference. No authentication required.",
       annotations: { title: "Introspect Schema", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       inputSchema: z.object({}),
     },
@@ -201,9 +200,7 @@ export function createMcpServer(cred?: Credential, ctx?: RequestContext): McpSer
       mimeType: "text/plain",
     },
     async (uri) => ({
-      contents: [
-        { uri: uri.href, mimeType: "text/plain", text: GRAPHQL_SCHEMA },
-      ],
+      contents: [{ uri: uri.href, mimeType: "text/plain", text: GRAPHQL_SCHEMA }],
     }),
   );
 
@@ -233,36 +230,33 @@ export function startServer(port = 8080): ReturnType<typeof createServer> {
 
 function createHttpServer(_port: number) {
   return createServer(async (req, res) => {
-  // Health check
-  if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", service: "agentbase-mcp" }));
-    return;
-  }
+    // Health check
+    if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: "ok", service: "agentbase-mcp" }));
+      return;
+    }
 
-  const cred = parseAuthorization(req.headers.authorization);
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers)) {
-    if (typeof v === "string") headers.set(k, v);
-  }
-  const request = new Request(`http://${req.headers.host ?? "localhost"}${req.url ?? "/"}`, {
-    method: req.method,
-    headers,
-    body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
-  });
-  const response = await serveMcp(request, () => createMcpServer(cred));
-  res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
-  res.end(await response.text());
+    const cred = parseAuthorization(req.headers.authorization);
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (typeof v === "string") headers.set(k, v);
+    }
+    const request = new Request(`http://${req.headers.host ?? "localhost"}${req.url ?? "/"}`, {
+      method: req.method,
+      headers,
+      body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
+    });
+    const response = await serveMcp(request, () => createMcpServer(cred));
+    res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+    res.end(await response.text());
   });
 }
 
 // Auto-start when run directly
-const isDirectRun =
-  process.argv[1] &&
-  (process.argv[1].endsWith("/index.js") ||
-    process.argv[1].endsWith("/index.ts"));
+const isDirectRun = process.argv[1] && (process.argv[1].endsWith("/index.js") || process.argv[1].endsWith("/index.ts"));
 if (isDirectRun) {
   const port = parseInt(process.env.PORT ?? "8080", 10);
   startServer(port);

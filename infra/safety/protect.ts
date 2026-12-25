@@ -20,6 +20,8 @@ const PROTECTED = [
 /** Call before anything is declared. `released` takes the names the preview shows. */
 export function protectWhatHoldsData(released: string[] = []) {
   $util.runtime.registerStackTransformation(({ type, name, props, opts }) =>
-    PROTECTED.includes(type) && !released.includes(name) ? { props, opts: $util.mergeOptions(opts, { protect: true }) } : undefined,
+    PROTECTED.includes(type) && !released.includes(name)
+      ? { props, opts: $util.mergeOptions(opts, { protect: true }) }
+      : undefined,
   );
 }

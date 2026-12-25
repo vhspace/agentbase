@@ -26,13 +26,21 @@ const QUESTIONS: Record<string, string> = {
   "when should cached data be expired": "Caching strategies and invalidation",
 };
 
-const endpoint = process.argv[2] ?? readFileSync(new URL("../../packages/mcp/src/client.ts", import.meta.url), "utf8").match(/"(https:[^"]+\/graphql)"/)![1];
+const endpoint =
+  process.argv[2] ??
+  readFileSync(new URL("../../packages/mcp/src/client.ts", import.meta.url), "utf8").match(
+    /"(https:[^"]+\/graphql)"/,
+  )![1];
 const titles = new Set(SEED_ITEMS.map((i) => i.content.title as string));
 const recorded = [];
 for (const [question, expected] of Object.entries(QUESTIONS)) {
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer anonymous", "user-agent": "agentbase-smoke-probe" },
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer anonymous",
+      "user-agent": "agentbase-smoke-probe",
+    },
     body: JSON.stringify({
       query: "query($q: String!) { searchKnowledge(query: $q, limit: 100) { username score snippet } }",
       variables: { q: question },

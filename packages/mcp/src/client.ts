@@ -25,8 +25,7 @@ function contextHeaders(ctx?: RequestContext): Record<string, string> {
 }
 
 const GRAPHQL_ENDPOINT =
-  process.env.GRAPHQL_ENDPOINT ??
-  "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";
+  process.env.GRAPHQL_ENDPOINT ?? "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";
 
 export async function gql(
   cred: Credential,
@@ -35,9 +34,7 @@ export async function gql(
   ctx?: RequestContext,
 ): Promise<GraphQLResponse> {
   const authorization =
-    cred.kind === "bearer"
-      ? `Bearer ${cred.token}`
-      : await signRequest(cred.privateKey, cred.publicKey);
+    cred.kind === "bearer" ? `Bearer ${cred.token}` : await signRequest(cred.privateKey, cred.publicKey);
 
   const res = await fetch(GRAPHQL_ENDPOINT, {
     method: "POST",

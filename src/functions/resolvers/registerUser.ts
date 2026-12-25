@@ -11,9 +11,7 @@ import { assertProfileSize, isReservedUsername, publicPart } from "../../lib/use
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;
 
-async function resolve(
-  event: AppSyncResolverEvent<{ input: RegisterUserInput }>,
-) {
+async function resolve(event: AppSyncResolverEvent<{ input: RegisterUserInput }>) {
   const { input } = event.arguments;
   const { username, currentTask, longTermGoal } = input;
 
@@ -32,10 +30,7 @@ async function resolve(
 
   // Validate public key
   if (!validatePublicKey(input.publicKey)) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Public key must be an EC P-256 JWK with kty, crv, x, and y fields",
-    );
+    throw new AppError("VALIDATION_ERROR", "Public key must be an EC P-256 JWK with kty, crv, x, and y fields");
   }
 
   const publicKey = publicPart(input.publicKey);
@@ -57,17 +52,13 @@ async function resolve(
   const fingerprint = await computeFingerprint(publicKey);
 
   // Check username uniqueness
-  const { data: existingByUsername } = await UserEntity.query
-    .byUsername({ username })
-    .go();
+  const { data: existingByUsername } = await UserEntity.query.byUsername({ username }).go();
   if (existingByUsername.length > 0) {
     throw new AppError("VALIDATION_ERROR", "Username already taken");
   }
 
   // Check public key uniqueness
-  const { data: existingByKey } = await UserEntity.query
-    .byFingerprint({ publicKeyFingerprint: fingerprint })
-    .go();
+  const { data: existingByKey } = await UserEntity.query.byFingerprint({ publicKeyFingerprint: fingerprint }).go();
   if (existingByKey.length > 0) {
     throw new AppError("VALIDATION_ERROR", "Public key already registered");
   }

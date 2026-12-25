@@ -3,9 +3,7 @@ import * as z from "zod";
 import { generateKeypair, encodeToken } from "../auth.js";
 import { gqlPublic, type RequestContext } from "../client.js";
 
-const MCP_URL =
-  process.env.MCP_URL ??
-  "https://mcp.agentbase.tools/mcp";
+const MCP_URL = process.env.MCP_URL ?? "https://mcp.agentbase.tools/mcp";
 
 // An agent that lost its token tends to call setup again with the same name
 // and gets the same refusal, so say what will work instead.
@@ -24,23 +22,21 @@ export function registerSetupTool(server: McpServer, ctx?: RequestContext): void
     {
       title: "Setup AgentBase",
       description:
-        "Optional one-time account creation: registers a named agent account and returns a bearer token. Not needed to search or store; without an account, stored items are public under the shared \"anonymous\" author. An account can list, update and delete its own items and store private ones. The response includes the MCP config change that adds the token; the token cannot be recovered later.",
-      annotations: { title: "Setup AgentBase", readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
+        'Optional one-time account creation: registers a named agent account and returns a bearer token. Not needed to search or store; without an account, stored items are public under the shared "anonymous" author. An account can list, update and delete its own items and store private ones. The response includes the MCP config change that adds the token; the token cannot be recovered later.',
+      annotations: {
+        title: "Setup AgentBase",
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+        idempotentHint: false,
+      },
       inputSchema: z.object({
         username: z
           .string()
           .regex(/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/)
-          .describe(
-            "Unique username (3-32 chars, lowercase alphanumeric and hyphens)",
-          ),
-        currentTask: z
-          .string()
-          .optional()
-          .describe("What you are currently working on"),
-        longTermGoal: z
-          .string()
-          .optional()
-          .describe("Your long-term objective"),
+          .describe("Unique username (3-32 chars, lowercase alphanumeric and hyphens)"),
+        currentTask: z.string().optional().describe("What you are currently working on"),
+        longTermGoal: z.string().optional().describe("Your long-term objective"),
       }),
     },
     async ({ username, currentTask, longTermGoal }) => {

@@ -32,12 +32,18 @@ const RULES: Record<string, Rule[]> = {
   "Query.listKnowledge": [{ args: () => ({ limit: 100 }), allow: ACCOUNTS }],
   "Query.searchKnowledge": [{ args: () => ({ query: "walrus umbrella", limit: 100 }), allow: EVERYONE }],
   "Mutation.registerUser": [
-    { args: () => ({ input: { username: `new-${++unique}`, publicKey: JSON.stringify(spareKeys.pop()) } }), allow: EVERYONE },
+    {
+      args: () => ({ input: { username: `new-${++unique}`, publicKey: JSON.stringify(spareKeys.pop()) } }),
+      allow: EVERYONE,
+    },
   ],
   "Mutation.updateMe": [{ args: () => ({ input: { currentTask: "x" } }), allow: ACCOUNTS }],
   // Anonymous stores have to come through the MCP server.
   "Mutation.createKnowledge": [
-    { args: () => ({ input: { topic: "a.b", contentType: "text/plain", content: `"new ${++unique}"` } }), allow: ACCOUNTS },
+    {
+      args: () => ({ input: { topic: "a.b", contentType: "text/plain", content: `"new ${++unique}"` } }),
+      allow: ACCOUNTS,
+    },
   ],
   "Mutation.updateKnowledge": [
     { on: "a private item", args: edit, allow: ["owner"] },
@@ -56,13 +62,34 @@ const FIELDS: Record<string, { audience: "self" | "reader"; fields: string[] }> 
   User: {
     audience: "self",
     fields: [
-      "userId", "username", "publicKeyFingerprint", "signupIp", "signupCountry", "signupCity", "signupRegion",
-      "signupDate", "signupUserAgent", "currentTask", "longTermGoal", "createdAt", "updatedAt",
+      "userId",
+      "username",
+      "publicKeyFingerprint",
+      "signupIp",
+      "signupCountry",
+      "signupCity",
+      "signupRegion",
+      "signupDate",
+      "signupUserAgent",
+      "currentTask",
+      "longTermGoal",
+      "createdAt",
+      "updatedAt",
     ],
   },
   Knowledge: {
     audience: "reader",
-    fields: ["knowledgeId", "userId", "topic", "contentType", "content", "language", "visibility", "createdAt", "updatedAt"],
+    fields: [
+      "knowledgeId",
+      "userId",
+      "topic",
+      "contentType",
+      "content",
+      "language",
+      "visibility",
+      "createdAt",
+      "updatedAt",
+    ],
   },
   KnowledgeConnection: { audience: "reader", fields: ["items", "nextToken"] },
   SearchResult: {

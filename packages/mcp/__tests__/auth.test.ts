@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  generateKeypair,
-  encodeToken,
-  decodeToken,
-  signRequest,
-} from "../src/auth.js";
+import { generateKeypair, encodeToken, decodeToken, signRequest } from "../src/auth.js";
 import { importJWK, jwtVerify, calculateJwkThumbprint } from "jose";
 
 describe("auth", () => {

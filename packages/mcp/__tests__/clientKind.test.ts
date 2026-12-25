@@ -10,7 +10,11 @@ describe("classifyClient", () => {
     ["node", "glama", "crawler"],
     ["FixterMonitoring/1.0 (+https://fixter.dev)", "fixter-monitoring", "crawler"],
     ["SentinelOracle/0.1 (+https://glimind.com/opt-out; liveness-only, never invokes tools)", undefined, "crawler"],
-    ["histor/0.12.0 (+https://histor.modelmarket.dev/#crawler; read-only: discover + tools/list)", undefined, "crawler"],
+    [
+      "histor/0.12.0 (+https://histor.modelmarket.dev/#crawler; read-only: discover + tools/list)",
+      undefined,
+      "crawler",
+    ],
     ["Mozilla/5.0 (iPhone; CPU iPhone OS 16_4 like Mac OS X)", undefined, "crawler"],
     ["BrickBlueBot/0.1 (+https://brick.blue/bot)", undefined, "crawler"],
     ["python-httpx/0.28.1", undefined, "library"],

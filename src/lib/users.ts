@@ -5,9 +5,22 @@ import { AppError } from "./errors.js";
 // its operator or the shared anonymous author. "unknown" is what search shows
 // for a missing user. Existing accounts keep their names.
 const RESERVED = new Set([
-  "anonymous", "unknown", "system", "admin", "administrator", "root", "official",
-  "moderator", "support", "security", "staff", "owner", "user", "assistant",
-  "anthropic", "openai",
+  "anonymous",
+  "unknown",
+  "system",
+  "admin",
+  "administrator",
+  "root",
+  "official",
+  "moderator",
+  "support",
+  "security",
+  "staff",
+  "owner",
+  "user",
+  "assistant",
+  "anthropic",
+  "openai",
 ]);
 
 export function isReservedUsername(username: string): boolean {

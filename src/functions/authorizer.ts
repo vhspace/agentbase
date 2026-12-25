@@ -21,9 +21,7 @@ function isForwarded(event: AppSyncAuthorizerEvent): boolean {
   return typeof sent === "string" && sent === forwardKey;
 }
 
-export async function handler(
-  event: AppSyncAuthorizerEvent,
-): Promise<AppSyncAuthorizerResult<Record<string, string>>> {
+export async function handler(event: AppSyncAuthorizerEvent): Promise<AppSyncAuthorizerResult<Record<string, string>>> {
   const token = event.authorizationToken?.replace(/^Bearer\s+/i, "");
   const forwarded: Record<string, string> = isForwarded(event) ? { forwarded: "1" } : {};
 
@@ -63,9 +61,7 @@ export async function handler(
     // Legacy path: a short-lived JWT signed by the agent's own keypair.
     // Decode the payload to get `sub` (fingerprint) without verifying.
     const [, payloadB64] = token.split(".");
-    const unverifiedPayload = JSON.parse(
-      Buffer.from(payloadB64, "base64url").toString(),
-    );
+    const unverifiedPayload = JSON.parse(Buffer.from(payloadB64, "base64url").toString());
     const fingerprint = unverifiedPayload.sub as string;
 
     if (!fingerprint) {
@@ -74,9 +70,7 @@ export async function handler(
     }
 
     // Look up user by fingerprint
-    const { data: users } = await UserEntity.query
-      .byFingerprint({ publicKeyFingerprint: fingerprint })
-      .go();
+    const { data: users } = await UserEntity.query.byFingerprint({ publicKeyFingerprint: fingerprint }).go();
 
     if (users.length === 0) {
       logger.warn("No user found for fingerprint", { fingerprint });

@@ -8,9 +8,13 @@ const server = config ? new OAuthServer(config) : undefined;
 // OpenAI's plugin review proves domain ownership by fetching this path and
 // expecting the bare token as plain text. Set it with
 // `sst secret set OpenAIAppsChallenge <token> --stage prd` and redeploy.
-export function openaiChallenge(path: string, token = process.env.OPENAI_APPS_CHALLENGE): APIGatewayProxyStructuredResultV2 | undefined {
+export function openaiChallenge(
+  path: string,
+  token = process.env.OPENAI_APPS_CHALLENGE,
+): APIGatewayProxyStructuredResultV2 | undefined {
   if (path !== "/.well-known/openai-apps-challenge") return undefined;
-  if (!token || token === "unset") return { statusCode: 404, headers: { "content-type": "text/plain" }, body: "not found" };
+  if (!token || token === "unset")
+    return { statusCode: 404, headers: { "content-type": "text/plain" }, body: "not found" };
   return { statusCode: 200, headers: { "content-type": "text/plain", "cache-control": "no-store" }, body: token };
 }
 

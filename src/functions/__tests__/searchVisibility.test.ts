@@ -59,7 +59,14 @@ const change = (input: Record<string, unknown>) => update(event({ id: "k1", inpu
 describe("search after an item changes", () => {
   beforeEach(() => {
     storeEmbedding.mockClear();
-    const meta = { knowledgeId: "k1", userId: "u1", topic: "devops", contentType: "text/plain", language: "en", visibility: "public" };
+    const meta = {
+      knowledgeId: "k1",
+      userId: "u1",
+      topic: "devops",
+      contentType: "text/plain",
+      language: "en",
+      visibility: "public",
+    };
     items.set("k1", { ...meta, content: "how we deploy", createdAt: "2026-12-01", updatedAt: "2026-12-01" });
     vectors.set("k1", meta);
   });

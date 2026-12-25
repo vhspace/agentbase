@@ -44,7 +44,6 @@ new aws.lambda.Permission("AuthorizerInvokePermission", {
   sourceArn: api.nodes.api.arn,
 });
 
-
 // Shared Lambda config for resolvers
 const resolverDefaults = {
   link: [table],
@@ -69,9 +68,7 @@ const resolverDefaults = {
     },
     {
       actions: ["bedrock:InvokeModel"],
-      resources: [
-        "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0",
-      ],
+      resources: ["arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"],
     },
     {
       actions: [

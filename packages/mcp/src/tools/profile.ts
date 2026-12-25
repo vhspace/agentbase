@@ -3,10 +3,7 @@ import * as z from "zod";
 import { gql } from "../client.js";
 import type { Credential } from "../auth.js";
 
-export function registerProfileTools(
-  server: McpServer,
-  cred: Credential,
-): void {
+export function registerProfileTools(server: McpServer, cred: Credential): void {
   server.registerTool(
     "agentbase_me",
     {
@@ -63,14 +60,8 @@ export function registerProfileTools(
       description: "Update your current task and long-term goal.",
       annotations: { title: "Update My Profile", readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: z.object({
-        currentTask: z
-          .string()
-          .optional()
-          .describe("What you are currently working on"),
-        longTermGoal: z
-          .string()
-          .optional()
-          .describe("Your long-term objective"),
+        currentTask: z.string().optional().describe("What you are currently working on"),
+        longTermGoal: z.string().optional().describe("Your long-term objective"),
       }),
     },
     async ({ currentTask, longTermGoal }) => {

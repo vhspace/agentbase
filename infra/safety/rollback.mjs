@@ -22,17 +22,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const { region, functionPrefix, distributionId, codeBucket, url } = JSON.parse(readFileSync(process.env.ROLLBACK_CONFIG ?? new URL("rollback.json", import.meta.url), "utf8"));
+const { region, functionPrefix, distributionId, codeBucket, url } = JSON.parse(
+  readFileSync(process.env.ROLLBACK_CONFIG ?? new URL("rollback.json", import.meta.url), "utf8"),
+);
 const started = Date.now();
 const say = (text) => console.log(`${((Date.now() - started) / 1000).toFixed(1).padStart(6)}s  ${text}`);
 const run = promisify(execFile);
 const aws = async (...args) => {
-  const { stdout } = await run("aws", [...args, "--region", region, "--output", "json"], { maxBuffer: 1 << 28, env: { ...process.env, AWS_PAGER: "" } });
+  const { stdout } = await run("aws", [...args, "--region", region, "--output", "json"], {
+    maxBuffer: 1 << 28,
+    env: { ...process.env, AWS_PAGER: "" },
+  });
   return stdout.trim() ? JSON.parse(stdout) : {};
 };
 
 const [action, target, flag] = process.argv.slice(2);
-if (!(action === "list" || (action === "to" && /^(previous|\d+)$/.test(target ?? ""))) || (flag && flag !== "--keep-env")) {
+if (
+  !(action === "list" || (action === "to" && /^(previous|\d+)$/.test(target ?? ""))) ||
+  (flag && flag !== "--keep-env")
+) {
   console.error("usage: rollback.mjs list | to previous [--keep-env] | to <version> [--keep-env]");
   process.exit(2);
 }
@@ -47,20 +55,29 @@ const versions = all.filter((v) => v !== live).sort((a, b) => b.Version - a.Vers
 const vars = (v) => v.Environment?.Variables ?? {};
 const settings = (v) => ({ Handler: v.Handler, Runtime: v.Runtime, MemorySize: v.MemorySize, Timeout: v.Timeout });
 const same = (a, b) => a.CodeSha256 === b.CodeSha256;
-const changedVars = (a, b) => [...new Set([...Object.keys(vars(a)), ...Object.keys(vars(b))])].filter((k) => vars(a)[k] !== vars(b)[k]).sort();
-const current = versions.find((v) => same(v, live) && !changedVars(v, live).length) ?? versions.find((v) => same(v, live));
+const changedVars = (a, b) =>
+  [...new Set([...Object.keys(vars(a)), ...Object.keys(vars(b))])].filter((k) => vars(a)[k] !== vars(b)[k]).sort();
+const current =
+  versions.find((v) => same(v, live) && !changedVars(v, live).length) ?? versions.find((v) => same(v, live));
 
 if (action === "list") {
   for (const v of versions.slice(0, 15)) {
-    console.log(`${v.Version.padStart(5)}  ${v.LastModified.slice(0, 19)}Z  ${(vars(v).RELEASE_SHA ?? "").slice(0, 8).padEnd(8)}  ${(v.CodeSize / 1e6).toFixed(0)} MB${v === current ? "  <- running" : ""}`);
+    console.log(
+      `${v.Version.padStart(5)}  ${v.LastModified.slice(0, 19)}Z  ${(vars(v).RELEASE_SHA ?? "").slice(0, 8).padEnd(8)}  ${(v.CodeSize / 1e6).toFixed(0)} MB${v === current ? "  <- running" : ""}`,
+    );
   }
   if (!current) console.log("The running code has no numbered copy.");
   process.exit(0);
 }
 
-const wanted = target === "previous" ? versions.find((v) => (!current || +v.Version < +current.Version) && !same(v, live)) : versions.find((v) => v.Version === target);
+const wanted =
+  target === "previous"
+    ? versions.find((v) => (!current || +v.Version < +current.Version) && !same(v, live))
+    : versions.find((v) => v.Version === target);
 if (!wanted) throw new Error(`no version ${target} of ${name}`);
-say(`${name}: ${current ? `version ${current.Version}` : "unnumbered code"} -> version ${wanted.Version} (${wanted.LastModified.slice(0, 19)}Z)`);
+say(
+  `${name}: ${current ? `version ${current.Version}` : "unnumbered code"} -> version ${wanted.Version} (${wanted.LastModified.slice(0, 19)}Z)`,
+);
 
 const dir = mkdtempSync(join(tmpdir(), "rollback-"));
 const key = `rollback/${process.pid}-${Date.now()}.zip`;
@@ -70,7 +87,8 @@ try {
   if (!same(wanted, live)) {
     const { Code } = await aws("lambda", "get-function", "--function-name", name, "--qualifier", wanted.Version);
     const zip = Buffer.from(await (await fetch(Code.Location)).arrayBuffer());
-    if (createHash("sha256").update(zip).digest("base64") !== wanted.CodeSha256) throw new Error("the downloaded code doesn't match its checksum");
+    if (createHash("sha256").update(zip).digest("base64") !== wanted.CodeSha256)
+      throw new Error("the downloaded code doesn't match its checksum");
     const file = join(dir, "code.zip");
     writeFileSync(file, zip);
     // Through S3 because a direct upload stops at 50 MB.
@@ -88,10 +106,16 @@ try {
     if (flag === "--keep-env") say("left as they are");
     else {
       const file = join(dir, "config.json");
-      writeFileSync(file, JSON.stringify({ FunctionName: name, ...settings(wanted), Environment: { Variables: vars(wanted) } }), { mode: 0o600 });
+      writeFileSync(
+        file,
+        JSON.stringify({ FunctionName: name, ...settings(wanted), Environment: { Variables: vars(wanted) } }),
+        { mode: 0o600 },
+      );
       await aws("lambda", "update-function-configuration", "--cli-input-json", `file://${file}`);
       await settled();
-      say(`old settings back. If one of those is a secret replaced since then: \`to ${current?.Version ?? "<newest>"}\`, then this again with --keep-env`);
+      say(
+        `old settings back. If one of those is a secret replaced since then: \`to ${current?.Version ?? "<newest>"}\`, then this again with --keep-env`,
+      );
     }
   }
 } finally {
@@ -99,7 +123,14 @@ try {
   if (uploaded) await aws("s3api", "delete-object", "--bucket", codeBucket, "--key", key);
 }
 
-const { Invalidation } = await aws("cloudfront", "create-invalidation", "--distribution-id", distributionId, "--paths", "/*");
+const { Invalidation } = await aws(
+  "cloudfront",
+  "create-invalidation",
+  "--distribution-id",
+  distributionId,
+  "--paths",
+  "/*",
+);
 const page = await fetch(url, { headers: { "user-agent": "rollback-check" }, redirect: "manual" });
 say(`${url} answers ${page.status}; CloudFront is clearing its cache`);
 await aws("cloudfront", "wait", "invalidation-completed", "--distribution-id", distributionId, "--id", Invalidation.Id);

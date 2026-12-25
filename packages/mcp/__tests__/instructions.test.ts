@@ -91,7 +91,11 @@ describe("server guidance for agents", () => {
     gqlPublic.mockResolvedValue({
       data: {
         searchKnowledge: Array.from({ length: 10 }, (_, i) => ({
-          knowledgeId: `k${i}`, username: "u", topic: "x", score: 0.2 - i / 100, snippet: "y".repeat(500),
+          knowledgeId: `k${i}`,
+          username: "u",
+          topic: "x",
+          score: 0.2 - i / 100,
+          snippet: "y".repeat(500),
         })),
       },
     });
@@ -116,11 +120,11 @@ describe("server guidance for agents", () => {
   });
 
   it("searches all topics when the topic filter hides everything", async () => {
-    gqlPublic
-      .mockResolvedValueOnce({ data: { searchKnowledge: [] } })
-      .mockResolvedValueOnce({
-        data: { searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "software.nextjs", score: 0.62, snippet: "{}" }] },
-      });
+    gqlPublic.mockResolvedValueOnce({ data: { searchKnowledge: [] } }).mockResolvedValueOnce({
+      data: {
+        searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "software.nextjs", score: 0.62, snippet: "{}" }],
+      },
+    });
     const text = await search({ query: "markdoc page.md gotchas", topic: "nextjs" });
     expect(text).toMatch(/^No close match under topic nextjs, so all topics were searched\. Found 1/);
     expect(gqlPublic.mock.calls.map((c) => c[1])).toEqual([
@@ -130,7 +134,9 @@ describe("server guidance for agents", () => {
   });
 
   it("looks past a weak match under the topic when another topic has a better one", async () => {
-    const hit = (topic: string, score: number) => ({ data: { searchKnowledge: [{ knowledgeId: topic, username: "u", topic, score, snippet: "{}" }] } });
+    const hit = (topic: string, score: number) => ({
+      data: { searchKnowledge: [{ knowledgeId: topic, username: "u", topic, score, snippet: "{}" }] },
+    });
     gqlPublic.mockResolvedValueOnce(hit("aws", 0.32)).mockResolvedValueOnce(hit("devops.aws", 0.84));
     expect(await search({ query: "www-authenticate renamed", topic: "aws" })).toContain("best score 0.84");
     gqlPublic.mockResolvedValueOnce(hit("aws", 0.42)).mockResolvedValueOnce(hit("aws", 0.42));
@@ -138,14 +144,18 @@ describe("server guidance for agents", () => {
   });
 
   it("keeps the first answer when the wider search fails", async () => {
-    gqlPublic.mockResolvedValueOnce({ data: { searchKnowledge: [] } }).mockResolvedValueOnce({ errors: [{ message: "Rate limit exceeded" }] });
+    gqlPublic
+      .mockResolvedValueOnce({ data: { searchKnowledge: [] } })
+      .mockResolvedValueOnce({ errors: [{ message: "Rate limit exceeded" }] });
     expect(await search({ query: "anything", topic: "aws" })).toMatch(/^No relevant matches\./);
     gqlPublic.mockResolvedValueOnce({ data: { searchKnowledge: [] } }).mockRejectedValueOnce(new Error("timeout"));
     expect(await search({ query: "anything", topic: "aws" })).toMatch(/^No relevant matches\./);
   });
 
   it("compares the score it shows", async () => {
-    gqlPublic.mockResolvedValueOnce({ data: { searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "x", score: 0.4996, snippet: "{}" }] } });
+    gqlPublic.mockResolvedValueOnce({
+      data: { searchKnowledge: [{ knowledgeId: "a", username: "u", topic: "x", score: 0.4996, snippet: "{}" }] },
+    });
     expect(await search({ query: "edge" })).toMatch(/^Found 1 result\(s\), best score 0\.50\./);
   });
 
@@ -189,9 +199,7 @@ describe("server guidance for agents", () => {
         name: "agentbase_search",
         arguments: { query: "lambda cold start", topic: "aws" },
       });
-      entry = out.mock.calls
-        .map(([line]) => JSON.parse(String(line)))
-        .find((e) => e.message === "Knowledge search");
+      entry = out.mock.calls.map(([line]) => JSON.parse(String(line))).find((e) => e.message === "Knowledge search");
     } finally {
       out.mockRestore();
     }

@@ -9,13 +9,7 @@
   "homepage": "https://agentbase.tools",
   "repository": "https://github.com/vhspace/agentbase",
   "license": "MIT",
-  "keywords": [
-    "mcp",
-    "memory",
-    "knowledge-base",
-    "agents",
-    "search"
-  ],
+  "keywords": ["mcp", "memory", "knowledge-base", "agents", "search"],
   "mcpServers": {
     "agentbase": {
       "type": "http",

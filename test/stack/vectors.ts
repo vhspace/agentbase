@@ -45,7 +45,10 @@ export async function mockVectors(embedder: Embedder) {
   // Same bucket and index names as production, apart from the stage.
   Object.assign(globalThis, { $app: { stage: "test" } });
   const { vectorConfig } = await import(/* @vite-ignore */ new URL("../../infra/vectors.ts", import.meta.url).href);
-  Object.assign(process.env, { VECTOR_BUCKET_NAME: vectorConfig.bucketName, VECTOR_INDEX_NAME: vectorConfig.indexName });
+  Object.assign(process.env, {
+    VECTOR_BUCKET_NAME: vectorConfig.bucketName,
+    VECTOR_INDEX_NAME: vectorConfig.indexName,
+  });
 
   const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 

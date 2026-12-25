@@ -14,7 +14,10 @@ beforeAll(async () => {
   stack = await startStack();
   await stack.call("agentbase_store_knowledge", {
     topic: "devops.aws",
-    content: JSON.stringify({ title: "DynamoDB single-table design principles", summary: "One table design for every entity." }),
+    content: JSON.stringify({
+      title: "DynamoDB single-table design principles",
+      summary: "One table design for every entity.",
+    }),
   });
 });
 afterAll(() => stack.close());

@@ -58,7 +58,8 @@ const CORS = {
 };
 
 function document(path: string): { body: string; type: string } | undefined {
-  if (CARD_PATHS.has(path)) return { body: JSON.stringify(SERVER_CARD, null, 2), type: "application/mcp-server-card+json" };
+  if (CARD_PATHS.has(path))
+    return { body: JSON.stringify(SERVER_CARD, null, 2), type: "application/mcp-server-card+json" };
   if (path === CATALOG_PATH) return { body: JSON.stringify(AI_CATALOG, null, 2), type: "application/ai-catalog+json" };
   return undefined;
 }

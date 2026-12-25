@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import type { AppSyncAuthorizerEvent } from "aws-lambda";
-import { buildSchema, execute, GraphQLError, isObjectType, parse, validate, type GraphQLScalarType, type GraphQLSchema } from "graphql";
+import {
+  buildSchema,
+  execute,
+  GraphQLError,
+  isObjectType,
+  parse,
+  validate,
+  type GraphQLScalarType,
+  type GraphQLSchema,
+} from "graphql";
 
 type Handler = (event: never) => Promise<unknown>;
 type Headers = Record<string, string | undefined>;
@@ -66,15 +75,23 @@ export async function createApi() {
     body: { errors: [{ errorType: "UnauthorizedException", message: "You are not authorized to make this call." }] },
   };
 
-  return async (query: string, variables: Record<string, unknown> | undefined, headers: Headers): Promise<GraphQLAnswer> => {
+  return async (
+    query: string,
+    variables: Record<string, unknown> | undefined,
+    headers: Headers,
+  ): Promise<GraphQLAnswer> => {
     if (!headers.authorization) return refused;
-    const event: Partial<AppSyncAuthorizerEvent> = { authorizationToken: headers.authorization, requestHeaders: headers as Record<string, string> };
+    const event: Partial<AppSyncAuthorizerEvent> = {
+      authorizationToken: headers.authorization,
+      requestHeaders: headers as Record<string, string>,
+    };
     const verdict = (await lambda(authorizer, event)) as { isAuthorized: boolean; resolverContext: unknown };
     if (!verdict.isAuthorized) return refused;
 
     const document = parse(query);
     const invalid = validate(schema, document);
-    if (invalid.length) return { status: 200, body: { data: null, errors: invalid.map((e) => ({ message: e.message })) } };
+    if (invalid.length)
+      return { status: 200, body: { data: null, errors: invalid.map((e) => ({ message: e.message })) } };
     const { data, errors } = await execute({
       schema,
       document,

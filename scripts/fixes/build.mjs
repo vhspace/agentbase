@@ -96,7 +96,10 @@ function description(summary) {
 // JSON inside <script> must not be able to close the tag.
 const jsonForScript = (value) => JSON.stringify(value, null, 2).replace(/</g, "\\u003c");
 
-const asset = (file) => readFileSync(join(here, file), "utf8").trimEnd().replace(/^(?=.)/gm, "    ");
+const asset = (file) =>
+  readFileSync(join(here, file), "utf8")
+    .trimEnd()
+    .replace(/^(?=.)/gm, "    ");
 const STYLE = `<style>\n${asset("site.css")}\n  </style>`;
 const SCRIPT = `<script>\n${asset("copy.mjs")}\n</script>`;
 
@@ -119,7 +122,12 @@ const FOOTER = `<footer class="wrap">
 </footer>`;
 
 // Written by hand in web/. The build only refreshes the parts every page shares.
-export const PAGES = { "/": "index.html", "/docs/": "docs/index.html", "/privacy/": "privacy/index.html", "/terms/": "terms/index.html" };
+export const PAGES = {
+  "/": "index.html",
+  "/docs/": "docs/index.html",
+  "/privacy/": "privacy/index.html",
+  "/terms/": "terms/index.html",
+};
 
 /** Puts the shared style (the first <style>), header, footer and copy script (the last <script>) into a page. */
 export function withShared(html, path) {
@@ -232,7 +240,10 @@ export function renderIndex(fixes) {
       return byTopic
         .get(name)
         .sort((a, b) => a.title.localeCompare(b.title))
-        .map((f) => `  <li><a href="/fixes/${f.slug}"><span>${escapeHtml(name)}</span> ${escapeHtml(shortTitle(f.title, name))}</a></li>`)
+        .map(
+          (f) =>
+            `  <li><a href="/fixes/${f.slug}"><span>${escapeHtml(name)}</span> ${escapeHtml(shortTitle(f.title, name))}</a></li>`,
+        )
         .join("\n");
     })
     .join("\n");
@@ -307,7 +318,12 @@ async function mcpCall(token, name, args) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
   });
   let text = await res.text();
-  if (text.includes("data:")) text = text.split("\n").filter((l) => l.startsWith("data:")).pop().slice(5);
+  if (text.includes("data:"))
+    text = text
+      .split("\n")
+      .filter((l) => l.startsWith("data:"))
+      .pop()
+      .slice(5);
   const body = JSON.parse(text);
   if (body.error || body.result?.isError) throw new Error(`${name}: ${JSON.stringify(body.error ?? body.result)}`);
   return body.result.content[0].text;
@@ -343,7 +359,11 @@ async function refresh() {
 const INDEXNOW_KEY = "e0ee54d691ab55459327d38f8740137c";
 
 async function ping(fixes) {
-  const urlList = [...Object.keys(PAGES).map((path) => SITE + path), `${SITE}/fixes/`, ...fixes.map((f) => `${SITE}/fixes/${f.slug}`)];
+  const urlList = [
+    ...Object.keys(PAGES).map((path) => SITE + path),
+    `${SITE}/fixes/`,
+    ...fixes.map((f) => `${SITE}/fixes/${f.slug}`),
+  ];
   const res = await fetch("https://api.indexnow.org/indexnow", {
     method: "POST",
     headers: { "content-type": "application/json; charset=utf-8" },

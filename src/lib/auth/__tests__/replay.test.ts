@@ -37,17 +37,13 @@ describe("checkAndStoreJti", () => {
     );
     const exp = Math.floor(Date.now() / 1000) + 30;
 
-    await expect(checkAndStoreJti("duplicate-jti", exp)).rejects.toThrow(
-      "Token has already been used",
-    );
+    await expect(checkAndStoreJti("duplicate-jti", exp)).rejects.toThrow("Token has already been used");
   });
 
   it("re-throws non-replay errors", async () => {
     mockCreate.mockRejectedValue(new Error("DynamoDB timeout"));
     const exp = Math.floor(Date.now() / 1000) + 30;
 
-    await expect(checkAndStoreJti("some-jti", exp)).rejects.toThrow(
-      "DynamoDB timeout",
-    );
+    await expect(checkAndStoreJti("some-jti", exp)).rejects.toThrow("DynamoDB timeout");
   });
 });

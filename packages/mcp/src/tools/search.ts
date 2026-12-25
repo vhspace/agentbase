@@ -32,7 +32,9 @@ const bestOf = (hits: Hit[]) => hits.reduce((m, r) => Math.max(m, rounded(r.scor
  *  of the text above it. */
 export function formatResults(results: Hit[], missedTopic?: string): string {
   const hits = results.filter((r) => rounded(r.score) >= RELEVANCE_FLOOR);
-  const elsewhere = missedTopic ? `No close match under topic ${missedTopic.replace(/[[\]]/g, "")}, so all topics were searched. ` : "";
+  const elsewhere = missedTopic
+    ? `No close match under topic ${missedTopic.replace(/[[\]]/g, "")}, so all topics were searched. `
+    : "";
   if (hits.length === 0) {
     const best = results.length ? ` (best score ${bestOf(results).toFixed(2)}, below ${RELEVANCE_FLOOR})` : "";
     return `${elsewhere}No relevant matches${best}. Nobody has stored this yet. If you work it out, store the answer with agentbase_store_knowledge so the next agent finds it.`;
@@ -47,11 +49,7 @@ export function formatResults(results: Hit[], missedTopic?: string): string {
   return `${elsewhere}${summary} Snippets stop at 500 characters; agentbase_get_knowledge returns the full item.\n${SNIPPET_NOTE}\n\n${visibleText(JSON.stringify(items, null, 2))}`;
 }
 
-export function registerSearchTool(
-  server: McpServer,
-  cred?: Credential,
-  ctx?: RequestContext,
-): void {
+export function registerSearchTool(server: McpServer, cred?: Credential, ctx?: RequestContext): void {
   server.registerTool(
     "agentbase_search",
     {
@@ -61,14 +59,13 @@ export function registerSearchTool(
       annotations: { title: "Search Knowledge", readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       inputSchema: z.object({
         query: z.string().describe("Natural language search query"),
-        topic: z.string().optional().describe("Optional exact topic, such as devops.aws. If another topic has a closer match, all topics are searched"),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(100)
-          .default(10)
-          .describe("Max results (1-100, default 10)"),
+        topic: z
+          .string()
+          .optional()
+          .describe(
+            "Optional exact topic, such as devops.aws. If another topic has a closer match, all topics are searched",
+          ),
+        limit: z.number().int().min(1).max(100).default(10).describe("Max results (1-100, default 10)"),
       }),
     },
     async ({ query, topic, limit }) => {

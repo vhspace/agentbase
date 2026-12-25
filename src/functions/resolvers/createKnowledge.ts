@@ -16,9 +16,7 @@ const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024; // 256KB
 const MAX_ITEMS_PER_USER = 10_000;
 
-async function resolve(
-  event: AppSyncResolverEvent<{ input: CreateKnowledgeInput }>,
-) {
+async function resolve(event: AppSyncResolverEvent<{ input: CreateKnowledgeInput }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;
   const authedUserId = identity?.resolverContext?.userId;
   const anonymous = !authedUserId;
@@ -48,11 +46,18 @@ async function resolve(
       );
     }
     await limitOrThrow(
-      `anon-store:${sourceIp ? addressKey(sourceIp) : "unknown"}`, LIMITS.anonStorePerIp, 3600, "AnonymousStoreRateLimited",
-      (r) => `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
+      `anon-store:${sourceIp ? addressKey(sourceIp) : "unknown"}`,
+      LIMITS.anonStorePerIp,
+      3600,
+      "AnonymousStoreRateLimited",
+      (r) =>
+        `Anonymous stores are limited to ${LIMITS.anonStorePerIp} per hour per address; try again in ${r}s or connect with an account.`,
     );
     await limitOrThrow(
-      "anon-store-global", LIMITS.anonStoreGlobal, 3600, "AnonymousStoreGlobalLimited",
+      "anon-store-global",
+      LIMITS.anonStoreGlobal,
+      3600,
+      "AnonymousStoreGlobalLimited",
       (r) => `AgentBase is taking too many anonymous stores right now; try again in ${r}s or connect with an account.`,
     );
   } else {
@@ -61,10 +66,7 @@ async function resolve(
 
   // Validate topic
   if (!TOPIC_RE.test(topic)) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens",
-    );
+    throw new AppError("VALIDATION_ERROR", "Topic must be 2-128 chars, lowercase alphanumeric, dots, and hyphens");
   }
 
   assertLabels({ contentType, language });
@@ -91,7 +93,10 @@ async function resolve(
   const digest = createHash("sha256").update(`${scope}${topic}\n${contentStr}`).digest("hex").slice(0, 32);
   const duplicateKey = `dup:${digest}`;
   await limitOrThrow(
-    duplicateKey, 1, LIMITS.duplicateWindowSeconds, "DuplicateStoreRefused",
+    duplicateKey,
+    1,
+    LIMITS.duplicateWindowSeconds,
+    "DuplicateStoreRefused",
     () => "This exact item was already stored recently; search for it instead of storing it again.",
   );
 
@@ -102,10 +107,7 @@ async function resolve(
       .byUserAndTopic({ userId })
       .go({ limit: MAX_ITEMS_PER_USER, attributes: ["knowledgeId"] });
     if (existing.length >= MAX_ITEMS_PER_USER) {
-      throw new AppError(
-        "VALIDATION_ERROR",
-        `Maximum ${MAX_ITEMS_PER_USER} knowledge items per user`,
-      );
+      throw new AppError("VALIDATION_ERROR", `Maximum ${MAX_ITEMS_PER_USER} knowledge items per user`);
     }
   }
 

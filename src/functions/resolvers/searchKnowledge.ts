@@ -27,9 +27,7 @@ interface SearchArgs {
   limit?: number;
 }
 
-async function resolve(
-  event: AppSyncResolverEvent<SearchArgs>,
-): Promise<SearchResult[]> {
+async function resolve(event: AppSyncResolverEvent<SearchArgs>): Promise<SearchResult[]> {
   const identity = event.identity as AppSyncIdentityLambda | null;
   const userId = identity?.resolverContext?.userId as string | undefined;
 
@@ -72,9 +70,7 @@ async function resolve(
   const scoreMap = new Map(vectorResults.map((r) => [r.key, r.score]));
 
   // Batch get knowledge items
-  const knowledgeItems = await Promise.all(
-    knowledgeIds.map((id) => KnowledgeEntity.get({ knowledgeId: id }).go()),
-  );
+  const knowledgeItems = await Promise.all(knowledgeIds.map((id) => KnowledgeEntity.get({ knowledgeId: id }).go()));
 
   // Collect unique userIds for username lookup
   const userIds = new Set<string>();

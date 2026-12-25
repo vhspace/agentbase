@@ -23,7 +23,12 @@ export interface Stack {
   rpc(body: unknown, options?: RpcOptions): Promise<RpcAnswer>;
   /** Call a tool as a client does and return the text it reads. */
   call(tool: string, args?: Record<string, unknown>, options?: RpcOptions): Promise<{ text: string; isError: boolean }>;
-  graphql(query: string, variables?: Record<string, unknown>, authorization?: string, headers?: Record<string, string>): Promise<GraphQLAnswer>;
+  graphql(
+    query: string,
+    variables?: Record<string, unknown>,
+    authorization?: string,
+    headers?: Record<string, string>,
+  ): Promise<GraphQLAnswer>;
   /** Register an account through agentbase_setup and return its bearer token. */
   account(username: string): Promise<string>;
   /** Every row in the table. */
@@ -62,7 +67,11 @@ async function listen(listener: RequestListener) {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),
+    close: () =>
+      new Promise((resolve) => {
+        server.close(resolve);
+        server.closeAllConnections();
+      }),
   };
 }
 
@@ -92,27 +101,37 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
   const oauth = await import("../../src/functions/oauth.js");
 
   /** A Lambda function URL; with `edge`, CloudFront in front of it. */
-  const functionUrl = (edge: boolean): RequestListener => async (req, res) => {
-    const url = new URL(req.url!, "http://localhost");
-    const { [VIEWER]: viewer = "192.0.2.1", ...sent } = req.headers as Record<string, string>;
-    const path = url.pathname;
-    const isMcp = path === "/.well-known/ai-catalog.json" || path.startsWith("/.well-known/mcp/");
-    const isOAuth = edge && !isMcp && (path.startsWith("/.well-known/") || ["/register", "/authorize", "/token"].includes(path));
-    const event = {
-      version: "2.0",
-      rawPath: path,
-      rawQueryString: url.search.slice(1),
-      headers: edge && !isOAuth ? { ...sent, "x-agentbase-viewer-ip": viewer, "x-agentbase-edge-key": forwardKey } : sent,
-      requestContext: {
-        domainName: "mcp.agentbase.tools",
-        http: { method: req.method, path, protocol: "HTTP/1.1", sourceIp: edge ? "198.51.100.250" : viewer, userAgent: sent["user-agent"] },
-      },
-      body: (await read(req)) || undefined,
-      isBase64Encoded: false,
-    } as unknown as APIGatewayProxyEventV2;
-    const answer: APIGatewayProxyStructuredResultV2 = await (isOAuth ? oauth : mcp).handler(event);
-    res.writeHead(answer.statusCode ?? 200, answer.headers as Record<string, string>).end(answer.body);
-  };
+  const functionUrl =
+    (edge: boolean): RequestListener =>
+    async (req, res) => {
+      const url = new URL(req.url!, "http://localhost");
+      const { [VIEWER]: viewer = "192.0.2.1", ...sent } = req.headers as Record<string, string>;
+      const path = url.pathname;
+      const isMcp = path === "/.well-known/ai-catalog.json" || path.startsWith("/.well-known/mcp/");
+      const isOAuth =
+        edge && !isMcp && (path.startsWith("/.well-known/") || ["/register", "/authorize", "/token"].includes(path));
+      const event = {
+        version: "2.0",
+        rawPath: path,
+        rawQueryString: url.search.slice(1),
+        headers:
+          edge && !isOAuth ? { ...sent, "x-agentbase-viewer-ip": viewer, "x-agentbase-edge-key": forwardKey } : sent,
+        requestContext: {
+          domainName: "mcp.agentbase.tools",
+          http: {
+            method: req.method,
+            path,
+            protocol: "HTTP/1.1",
+            sourceIp: edge ? "198.51.100.250" : viewer,
+            userAgent: sent["user-agent"],
+          },
+        },
+        body: (await read(req)) || undefined,
+        isBase64Encoded: false,
+      } as unknown as APIGatewayProxyEventV2;
+      const answer: APIGatewayProxyStructuredResultV2 = await (isOAuth ? oauth : mcp).handler(event);
+      res.writeHead(answer.statusCode ?? 200, answer.headers as Record<string, string>).end(answer.body);
+    };
   const edge = await listen(functionUrl(true));
   const direct = await listen(functionUrl(false));
 
@@ -135,18 +154,32 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
       });
       const text = await res.text();
       let parsed: unknown = text;
-      try { parsed = JSON.parse(text); } catch { /* empty or not JSON */ }
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        /* empty or not JSON */
+      }
       return { status: res.status, headers: res.headers, body: parsed };
     },
     async call(name, args = {}, options) {
-      const { body } = await stack.rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, options);
+      const { body } = await stack.rpc(
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+        options,
+      );
       if (!body.result) throw new Error(`${name}: ${JSON.stringify(body)}`);
-      return { text: body.result.content.map((c: { text: string }) => c.text).join("\n"), isError: body.result.isError === true };
+      return {
+        text: body.result.content.map((c: { text: string }) => c.text).join("\n"),
+        isError: body.result.isError === true,
+      };
     },
     graphql: (query, variables, authorization, headers = {}) =>
       api(query, variables, { ...headers, ...(authorization ? { authorization } : {}) }),
     async account(username) {
-      const { text, isError } = await stack.call("agentbase_setup", { username }, { ip: `203.0.113.${accounts++ % 250}` });
+      const { text, isError } = await stack.call(
+        "agentbase_setup",
+        { username },
+        { ip: `203.0.113.${accounts++ % 250}` },
+      );
       if (isError) throw new Error(text);
       return text.match(/Authorization": "Bearer ([^"]+)"/)![1];
     },

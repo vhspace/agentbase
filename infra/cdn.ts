@@ -13,15 +13,7 @@ export const cdn: aws.cloudfront.Distribution = new aws.cloudfront.Distribution(
   enabled: true,
   comment: `AgentBase API CDN (${$app.stage})`,
   defaultCacheBehavior: {
-    allowedMethods: [
-      "DELETE",
-      "GET",
-      "HEAD",
-      "OPTIONS",
-      "PATCH",
-      "POST",
-      "PUT",
-    ],
+    allowedMethods: ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"],
     cachedMethods: ["GET", "HEAD"],
     targetOriginId: "appsync",
     viewerProtocolPolicy: "https-only",

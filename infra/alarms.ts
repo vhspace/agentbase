@@ -134,7 +134,19 @@ new aws.budgets.Budget("MonthlyCostBudget", {
   timeUnit: "MONTHLY",
   costTypes: { includeCredit: false },
   notifications: [
-    { comparisonOperator: "GREATER_THAN", threshold: 80, thresholdType: "PERCENTAGE", notificationType: "ACTUAL", subscriberEmailAddresses: [ALARM_EMAIL] },
-    { comparisonOperator: "GREATER_THAN", threshold: 100, thresholdType: "PERCENTAGE", notificationType: "FORECASTED", subscriberEmailAddresses: [ALARM_EMAIL] },
+    {
+      comparisonOperator: "GREATER_THAN",
+      threshold: 80,
+      thresholdType: "PERCENTAGE",
+      notificationType: "ACTUAL",
+      subscriberEmailAddresses: [ALARM_EMAIL],
+    },
+    {
+      comparisonOperator: "GREATER_THAN",
+      threshold: 100,
+      thresholdType: "PERCENTAGE",
+      notificationType: "FORECASTED",
+      subscriberEmailAddresses: [ALARM_EMAIL],
+    },
   ],
 });

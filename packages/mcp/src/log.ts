@@ -8,11 +8,7 @@ function short(value: unknown): unknown {
   return text.length > MAX_FIELD ? `${text.slice(0, MAX_FIELD)}...` : value;
 }
 
-export function log(
-  level: "INFO" | "WARN" | "ERROR",
-  message: string,
-  data?: Record<string, unknown>,
-): void {
+export function log(level: "INFO" | "WARN" | "ERROR", message: string, data?: Record<string, unknown>): void {
   const entry = {
     level,
     message,

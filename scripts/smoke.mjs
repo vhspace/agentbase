@@ -57,7 +57,8 @@ async function rpc(method, params = {}, version = "2025-06-18") {
   if (!result) throw new Error(`${method} answered ${res.status} ${JSON.stringify(error)}`);
   return result;
 }
-const call = async (name, args, version) => (await rpc("tools/call", { name, arguments: args }, version)).content[0].text;
+const call = async (name, args, version) =>
+  (await rpc("tools/call", { name, arguments: args }, version)).content[0].text;
 
 function expect(ok, message) {
   if (!ok) throw new Error(message);
@@ -70,12 +71,22 @@ const checks = {
   },
   "tool list is the one in the repo": async () => {
     const { tools } = await rpc("tools/list");
-    expect(isDeepStrictEqual(tools, JSON.parse(readFileSync(options.tools, "utf8")).anonymous), "it differs from test/contract/tools.json");
+    expect(
+      isDeepStrictEqual(tools, JSON.parse(readFileSync(options.tools, "utf8")).anonymous),
+      "it differs from test/contract/tools.json",
+    );
   },
   "every protocol version connects": async () => {
     for (const protocolVersion of ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]) {
-      const hello = await rpc("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "agentbase-smoke-probe", version: "1" } });
-      expect(hello.protocolVersion === protocolVersion, `${protocolVersion} was answered with ${hello.protocolVersion}`);
+      const hello = await rpc("initialize", {
+        protocolVersion,
+        capabilities: {},
+        clientInfo: { name: "agentbase-smoke-probe", version: "1" },
+      });
+      expect(
+        hello.protocolVersion === protocolVersion,
+        `${protocolVersion} was answered with ${hello.protocolVersion}`,
+      );
     }
     expect((await rpc("tools/list", {}, "2026-07-28")).tools.length > 0, "no tools on 2026-07-28");
   },
@@ -90,7 +101,11 @@ const checks = {
   // An anonymous private item is refused before anything is written, but only
   // after the content, the forwarding key and the create function have worked.
   "a store reaches the create function": async () => {
-    const text = await call("agentbase_store_knowledge", { topic: "smoke.test", content: "plain text", visibility: "private" });
+    const text = await call("agentbase_store_knowledge", {
+      topic: "smoke.test",
+      content: "plain text",
+      visibility: "private",
+    });
     expect(text.includes("Anonymous items are always public"), `it said: ${text.slice(0, 200)}`);
   },
   "server card has this version, and sign-in stays unadvertised": async () => {
@@ -102,7 +117,15 @@ const checks = {
   },
   ...(site && {
     "website serves the pages in the repo": async () => {
-      for (const [path, file] of [["/", "index.html"], ["/docs/", "docs/index.html"], ["/privacy/", "privacy/index.html"], ["/terms/", "terms/index.html"], ["/llms.txt", "llms.txt"], ["/robots.txt", "robots.txt"], ["/no-such-page", "404.html"]]) {
+      for (const [path, file] of [
+        ["/", "index.html"],
+        ["/docs/", "docs/index.html"],
+        ["/privacy/", "privacy/index.html"],
+        ["/terms/", "terms/index.html"],
+        ["/llms.txt", "llms.txt"],
+        ["/robots.txt", "robots.txt"],
+        ["/no-such-page", "404.html"],
+      ]) {
         // CloudFront can hold the old copy for a few minutes after a deploy.
         const deadline = Date.now() + 5 * 60_000;
         while ((await (await get(site + path)).text()) !== root(`web/${file}`)) {

@@ -24,7 +24,7 @@ const queries: Record<string, string> = {
 | fields @timestamp, clientKind, userAgent, query, resultCount, bestScore, relevant
 | sort @timestamp desc`,
   // Why calls fail: tool errors and JSON-RPC errors with their text.
-  "failures": `filter message = "MCP response" and (toolError = 1 or ispresent(errorCode) or statusCode >= 400)
+  failures: `filter message = "MCP response" and (toolError = 1 or ispresent(errorCode) or statusCode >= 400)
 | stats count(*) as n by statusCode, errorCode, errorMessage, clientKind
 | sort n desc`,
 };

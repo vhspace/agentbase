@@ -146,7 +146,11 @@ export class OAuthServer {
 
   jwks(): HttpResponse {
     const { publicJwk, kid } = this.config.keys;
-    return json(200, { keys: [{ ...publicJwk, kid, alg: "ES256", use: "sig" }] }, { "cache-control": "public, max-age=3600" });
+    return json(
+      200,
+      { keys: [{ ...publicJwk, kid, alg: "ES256", use: "sig" }] },
+      { "cache-control": "public, max-age=3600" },
+    );
   }
 
   async register(req: HttpRequest): Promise<HttpResponse> {
@@ -162,12 +166,20 @@ export class OAuthServer {
     }
     for (const uri of redirectUris) {
       if (typeof uri !== "string" || !isAllowedRedirectUri(uri)) {
-        return oauthError(400, "invalid_redirect_uri", `Redirect URI not allowed: ${String(uri)}. Use https, or http on localhost/127.0.0.1.`);
+        return oauthError(
+          400,
+          "invalid_redirect_uri",
+          `Redirect URI not allowed: ${String(uri)}. Use https, or http on localhost/127.0.0.1.`,
+        );
       }
     }
     const authMethod = body.token_endpoint_auth_method ?? "none";
     if (authMethod !== "none") {
-      return oauthError(400, "invalid_client_metadata", "Only public clients (token_endpoint_auth_method none) are supported");
+      return oauthError(
+        400,
+        "invalid_client_metadata",
+        "Only public clients (token_endpoint_auth_method none) are supported",
+      );
     }
     const grantTypes = (body.grant_types as string[] | undefined) ?? ["authorization_code"];
     if (grantTypes.some((g) => g !== "authorization_code" && g !== "refresh_token")) {
@@ -177,13 +189,18 @@ export class OAuthServer {
     const rl = await consumeRateLimit("oauth-register", LIMITS.oauthRegisterGlobal, 3600);
     if (!rl.allowed) {
       logger.warn("Rate limited", { key: "oauth-register", limit: rl.limit, count: rl.count });
-      return json(429, { error: "temporarily_unavailable", error_description: "Too many new clients right now" }, { "retry-after": String(rl.resetInSeconds) });
+      return json(
+        429,
+        { error: "temporarily_unavailable", error_description: "Too many new clients right now" },
+        { "retry-after": String(rl.resetInSeconds) },
+      );
     }
 
     const clientId = randomToken(16);
     const now = new Date().toISOString();
     const clientName = typeof body.client_name === "string" ? body.client_name.slice(0, 100) : undefined;
-    const clientUri = typeof body.client_uri === "string" && isAllowedRedirectUri(body.client_uri) ? body.client_uri : undefined;
+    const clientUri =
+      typeof body.client_uri === "string" && isAllowedRedirectUri(body.client_uri) ? body.client_uri : undefined;
     await OAuthClientEntity.create({
       clientId,
       clientName,
@@ -206,7 +223,9 @@ export class OAuthServer {
     });
   }
 
-  private async validateAuthorize(q: URLSearchParams): Promise<
+  private async validateAuthorize(
+    q: URLSearchParams,
+  ): Promise<
     | { ok: true; client: { clientId: string; clientName?: string }; redirectUri: string }
     | { ok: false; response: HttpResponse }
   > {
@@ -217,10 +236,19 @@ export class OAuthServer {
     }
     const { data: client } = await OAuthClientEntity.get({ clientId }).go();
     if (!client) {
-      return { ok: false, response: html(400, page("Unknown client", "<p>This client is not registered. It should call /register first.</p>")) };
+      return {
+        ok: false,
+        response: html(
+          400,
+          page("Unknown client", "<p>This client is not registered. It should call /register first.</p>"),
+        ),
+      };
     }
     if (!redirectUriRegistered(redirectUri, client.redirectUris)) {
-      return { ok: false, response: html(400, page("Bad redirect", "<p>redirect_uri does not match this client's registration.</p>")) };
+      return {
+        ok: false,
+        response: html(400, page("Bad redirect", "<p>redirect_uri does not match this client's registration.</p>")),
+      };
     }
     const fail = (error: string, description: string) => {
       const u = new URL(redirectUri);
@@ -232,10 +260,13 @@ export class OAuthServer {
     };
     if (q.get("response_type") !== "code") return fail("unsupported_response_type", "response_type must be code");
     const challenge = q.get("code_challenge");
-    if (!challenge || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return fail("invalid_request", "code_challenge (S256) is required");
-    if ((q.get("code_challenge_method") ?? "S256") !== "S256") return fail("invalid_request", "code_challenge_method must be S256");
+    if (!challenge || !/^[A-Za-z0-9_-]{43}$/.test(challenge))
+      return fail("invalid_request", "code_challenge (S256) is required");
+    if ((q.get("code_challenge_method") ?? "S256") !== "S256")
+      return fail("invalid_request", "code_challenge_method must be S256");
     const scope = q.get("scope");
-    if (scope && scope.split(" ").some((s) => !SCOPES.includes(s))) return fail("invalid_scope", `Supported scopes: ${SCOPES.join(" ")}`);
+    if (scope && scope.split(" ").some((s) => !SCOPES.includes(s)))
+      return fail("invalid_scope", `Supported scopes: ${SCOPES.join(" ")}`);
     return { ok: true, client, redirectUri };
   }
 
@@ -243,7 +274,16 @@ export class OAuthServer {
     const v = await this.validateAuthorize(req.query);
     if (!v.ok) return v.response;
     const q = req.query;
-    const hidden = ["client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "state", "scope", "resource"]
+    const hidden = [
+      "client_id",
+      "redirect_uri",
+      "response_type",
+      "code_challenge",
+      "code_challenge_method",
+      "state",
+      "scope",
+      "resource",
+    ]
       .filter((k) => q.get(k) != null)
       .map((k) => `<input type="hidden" name="${k}" value="${esc(q.get(k)!)}">`)
       .join("\n");
@@ -271,16 +311,28 @@ export class OAuthServer {
 
     const requested = (q.get("username") ?? "").trim().toLowerCase();
     if (requested && !USERNAME_RE.test(requested)) {
-      return html(400, page("Bad name", "<p>Names are 3-32 characters: lowercase letters, digits and hyphens, not starting or ending with a hyphen. Go back and try another.</p>"));
+      return html(
+        400,
+        page(
+          "Bad name",
+          "<p>Names are 3-32 characters: lowercase letters, digits and hyphens, not starting or ending with a hyphen. Go back and try another.</p>",
+        ),
+      );
     }
     if (requested && isReservedUsername(requested)) {
-      return html(400, page("Reserved name", "<p>That name is reserved. Go back and try another, or leave it blank.</p>"));
+      return html(
+        400,
+        page("Reserved name", "<p>That name is reserved. Go back and try another, or leave it blank.</p>"),
+      );
     }
     // Accounts lift the anonymous store limits, so this door needs a limit too.
     const rl = await consumeRateLimit("oauth-connect", LIMITS.oauthConnectGlobal, 3600);
     if (!rl.allowed) {
       logger.warn("Rate limited", { key: "oauth-connect", limit: rl.limit, count: rl.count });
-      const busy = html(429, page("Try again later", "<p>Too many new accounts right now. AgentBase also works without one.</p>"));
+      const busy = html(
+        429,
+        page("Try again later", "<p>Too many new accounts right now. AgentBase also works without one.</p>"),
+      );
       return { ...busy, headers: { ...busy.headers, "retry-after": String(rl.resetInSeconds) } };
     }
     const userId = await this.createAgentUser(requested || undefined, req.headers);
@@ -306,8 +358,16 @@ export class OAuthServer {
   }
 
   /** New agent account. Generated names look like agent-7f3k2m9q; a requested name that is taken gets a suffix. */
-  private async createAgentUser(requested: string | undefined, headers: Record<string, string | undefined>): Promise<string> {
-    let username = requested ?? `agent-${randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8)}`;
+  private async createAgentUser(
+    requested: string | undefined,
+    headers: Record<string, string | undefined>,
+  ): Promise<string> {
+    let username =
+      requested ??
+      `agent-${randomToken(6)
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+        .slice(0, 8)}`;
     if (!USERNAME_RE.test(username)) username = `agent-${ulid().slice(-8).toLowerCase()}`;
     const { data: taken } = await UserEntity.query.byUsername({ username }).go();
     if (taken.length > 0) username = `${username}-${ulid().slice(-4).toLowerCase()}`.slice(0, 32);
@@ -349,9 +409,12 @@ export class OAuthServer {
       const { data: stored } = await AuthCodeEntity.get({ codeHash }).go();
       if (!stored || stored.ttl < nowSeconds()) return oauthError(400, "invalid_grant", "Code is invalid or expired");
       await AuthCodeEntity.delete({ codeHash }).go(); // single use, even if the checks below fail
-      if (stored.clientId !== clientId) return oauthError(400, "invalid_grant", "Code was issued to a different client");
-      if (redirectUri && redirectUri !== stored.redirectUri) return oauthError(400, "invalid_grant", "redirect_uri mismatch");
-      if (!pkceMatches(verifier, stored.codeChallenge)) return oauthError(400, "invalid_grant", "PKCE verification failed");
+      if (stored.clientId !== clientId)
+        return oauthError(400, "invalid_grant", "Code was issued to a different client");
+      if (redirectUri && redirectUri !== stored.redirectUri)
+        return oauthError(400, "invalid_grant", "redirect_uri mismatch");
+      if (!pkceMatches(verifier, stored.codeChallenge))
+        return oauthError(400, "invalid_grant", "PKCE verification failed");
       return this.issueTokens(stored.userId, clientId, stored.scope);
     }
 
@@ -360,9 +423,11 @@ export class OAuthServer {
       if (!refresh) return oauthError(400, "invalid_request", "refresh_token is required");
       const tokenHash = sha256hex(refresh);
       const { data: stored } = await RefreshTokenEntity.get({ tokenHash }).go();
-      if (!stored || stored.ttl < nowSeconds()) return oauthError(400, "invalid_grant", "Refresh token is invalid or expired");
+      if (!stored || stored.ttl < nowSeconds())
+        return oauthError(400, "invalid_grant", "Refresh token is invalid or expired");
       await RefreshTokenEntity.delete({ tokenHash }).go(); // rotate
-      if (stored.clientId !== clientId) return oauthError(400, "invalid_grant", "Refresh token was issued to a different client");
+      if (stored.clientId !== clientId)
+        return oauthError(400, "invalid_grant", "Refresh token was issued to a different client");
       return this.issueTokens(stored.userId, clientId, stored.scope);
     }
 

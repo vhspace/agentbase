@@ -36,9 +36,7 @@ vi.mock("../../lib/ratelimit.js", () => ({
 
 const { handler } = await import("../resolvers/registerUser.js");
 
-function makeEvent(
-  input: RegisterUserInput,
-): AppSyncResolverEvent<{ input: RegisterUserInput }> {
+function makeEvent(input: RegisterUserInput): AppSyncResolverEvent<{ input: RegisterUserInput }> {
   return {
     arguments: { input },
     request: {
@@ -73,9 +71,9 @@ describe("registerUser", () => {
 
   it("refuses new accounts once an address is over its hourly limit", async () => {
     mockRateLimit.mockResolvedValueOnce({ allowed: false, count: 11, limit: 10, resetInSeconds: 30 });
-    await expect(
-      handler(makeEvent({ username: "flood-1", publicKey: publicJwk })),
-    ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    await expect(handler(makeEvent({ username: "flood-1", publicKey: publicJwk }))).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+    });
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
@@ -100,7 +98,15 @@ describe("registerUser", () => {
   });
 
   it("refuses names that pass for the service or the shared anonymous author", async () => {
-    for (const username of ["anonymous", "agentbase", "agent-base", "agentbase-official", "admin", "system", "unknown"]) {
+    for (const username of [
+      "anonymous",
+      "agentbase",
+      "agent-base",
+      "agentbase-official",
+      "admin",
+      "system",
+      "unknown",
+    ]) {
       await expect(handler(makeEvent({ username, publicKey: publicJwk })), username).rejects.toThrow("reserved");
     }
     expect(mockCreate).not.toHaveBeenCalled();
@@ -109,7 +115,9 @@ describe("registerUser", () => {
   });
 
   it("stores only the public half when a whole keypair is sent", async () => {
-    await handler(makeEvent({ username: "test-agent", publicKey: { ...publicJwk, d: "private-part", note: "x" } as JsonWebKey }));
+    await handler(
+      makeEvent({ username: "test-agent", publicKey: { ...publicJwk, d: "private-part", note: "x" } as JsonWebKey }),
+    );
     expect(mockCreate.mock.calls[0][0].publicKey).toEqual({ kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y });
   });
 

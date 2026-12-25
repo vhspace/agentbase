@@ -1,15 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  generateKeyPair,
-  exportJWK,
-  SignJWT,
-  type JWK,
-} from "jose";
-import {
-  computeFingerprint,
-  validatePublicKey,
-  verifyJwt,
-} from "../keys.js";
+import { generateKeyPair, exportJWK, SignJWT, type JWK } from "jose";
+import { computeFingerprint, validatePublicKey, verifyJwt } from "../keys.js";
 
 async function createTestKeyPair() {
   const { publicKey, privateKey } = await generateKeyPair("ES256", {
@@ -20,11 +11,7 @@ async function createTestKeyPair() {
   return { publicJwk, privateJwk, publicKey, privateKey };
 }
 
-async function signTestJwt(
-  privateKey: CryptoKey,
-  fingerprint: string,
-  overrides: Record<string, unknown> = {},
-) {
+async function signTestJwt(privateKey: CryptoKey, fingerprint: string, overrides: Record<string, unknown> = {}) {
   const builder = new SignJWT({})
     .setProtectedHeader({ alg: "ES256" })
     .setSubject(fingerprint)

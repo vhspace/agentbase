@@ -98,11 +98,12 @@ export const mcpCdn: aws.cloudfront.Distribution = new aws.cloudfront.Distributi
   restrictions: {
     geoRestriction: { restrictionType: "none" },
   },
-  viewerCertificate: $app.stage === "prd"
-    ? {
-        acmCertificateArn: ACM_CERT_ARN,
-        sslSupportMethod: "sni-only",
-        minimumProtocolVersion: "TLSv1.2_2021",
-      }
-    : { cloudfrontDefaultCertificate: true },
+  viewerCertificate:
+    $app.stage === "prd"
+      ? {
+          acmCertificateArn: ACM_CERT_ARN,
+          sslSupportMethod: "sni-only",
+          minimumProtocolVersion: "TLSv1.2_2021",
+        }
+      : { cloudfrontDefaultCertificate: true },
 });

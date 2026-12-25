@@ -22,9 +22,7 @@ export const tracer = new Tracer({
   serviceName: process.env.POWERTOOLS_SERVICE_NAME ?? "agentbase",
 });
 
-export function createMiddyHandler<TEvent, TResult>(
-  handler: (event: TEvent) => Promise<TResult>,
-) {
+export function createMiddyHandler<TEvent, TResult>(handler: (event: TEvent) => Promise<TResult>) {
   return middy(handler)
     .use(injectLambdaContext(logger, { clearState: true }))
     .use(logMetrics(metrics, { captureColdStartMetric: true }))
@@ -49,4 +47,3 @@ export function withMetrics<TEvent, TResult>(
     }
   };
 }
-

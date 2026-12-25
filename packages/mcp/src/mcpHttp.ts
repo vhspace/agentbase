@@ -47,7 +47,10 @@ export async function serveMcp(request: Request, factory: () => McpServer): Prom
   // long-lived SSE stream subscriptions/listen opens; serving it crashed the
   // runtime. Decline it: the tool list is fixed per deploy anyway, and
   // createMcpServer advertises listChanged: false so clients shouldn't ask.
-  const rpc = (await request.clone().json().catch(() => undefined)) as { method?: string; id?: string | number } | undefined;
+  const rpc = (await request
+    .clone()
+    .json()
+    .catch(() => undefined)) as { method?: string; id?: string | number } | undefined;
   if (rpc && !Array.isArray(rpc) && rpc.method === "subscriptions/listen") {
     return Response.json(
       {

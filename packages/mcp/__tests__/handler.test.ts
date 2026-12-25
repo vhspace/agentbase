@@ -56,12 +56,14 @@ describe("handler", () => {
 describe("structured logging", () => {
   it("records client identity from initialize and the forwarded IP behind the CDN", async () => {
     const lines: string[] = [];
-    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
+    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => {
+      lines.push(String(l));
+    });
     process.env.INTERNAL_FORWARD_KEY = "edge-secret";
     try {
       await handler(
         event("POST", {
-        rawPath: "/mcp/public",
+          rawPath: "/mcp/public",
           headers: {
             "content-type": "application/json",
             accept: "application/json, text/event-stream",
@@ -72,8 +74,14 @@ describe("structured logging", () => {
             "x-forwarded-for": "6.6.6.6, 203.0.113.9",
           },
           body: JSON.stringify({
-            jsonrpc: "2.0", id: 1, method: "initialize",
-            params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "2.1.0" } },
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-06-18",
+              capabilities: {},
+              clientInfo: { name: "claude-code", version: "2.1.0" },
+            },
           }),
         }),
       );
@@ -96,19 +104,32 @@ describe("structured logging", () => {
 
   it("keeps log lines short whatever a caller sends", async () => {
     const lines: string[] = [];
-    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
+    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => {
+      lines.push(String(l));
+    });
     const big = "x".repeat(200_000);
     try {
       await handler(
         event("POST", {
           headers: { "content-type": "application/json", "mcp-session-id": big },
           body: JSON.stringify({
-            jsonrpc: "2.0", id: 1, method: "tools/call",
-            params: { name: big, arguments: {}, _meta: { "io.modelcontextprotocol/clientInfo": { name: { nested: big }, version: big } } },
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: {
+              name: big,
+              arguments: {},
+              _meta: { "io.modelcontextprotocol/clientInfo": { name: { nested: big }, version: big } },
+            },
           }),
         }),
       );
-      await handler(event("POST", { headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: big }) }));
+      await handler(
+        event("POST", {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: big }),
+        }),
+      );
     } finally {
       spy.mockRestore();
     }
@@ -118,14 +139,18 @@ describe("structured logging", () => {
 
   it("flags tool calls whose result is an error", async () => {
     const lines: string[] = [];
-    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => { lines.push(String(l)); });
+    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => {
+      lines.push(String(l));
+    });
     try {
       await handler(
         event("POST", {
-        rawPath: "/mcp/public",
+          rawPath: "/mcp/public",
           headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
           body: JSON.stringify({
-            jsonrpc: "2.0", id: 2, method: "tools/call",
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
             params: { name: "agentbase_setup", arguments: { username: "x" } },
           }),
         }),
@@ -139,10 +164,17 @@ describe("structured logging", () => {
 });
 
 describe("authentication is optional", () => {
-  const init = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } };
+  const init = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } },
+  };
   const list = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
   const names = (res: { body?: string }) =>
-    JSON.parse(res.body!).result.tools.map((t: { name: string }) => t.name).sort();
+    JSON.parse(res.body!)
+      .result.tools.map((t: { name: string }) => t.name)
+      .sort();
 
   it("serves /mcp with no token at all, no 401, no WWW-Authenticate", async () => {
     const res = await handler(
@@ -168,7 +200,11 @@ describe("authentication is optional", () => {
 
   it("/mcp/public is an alias with the same tools", async () => {
     const pub = await handler(
-      event("POST", { rawPath: "/mcp/public", headers: { "content-type": "application/json" }, body: JSON.stringify(list) }),
+      event("POST", {
+        rawPath: "/mcp/public",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(list),
+      }),
     );
     const main = await handler(
       event("POST", { headers: { "content-type": "application/json" }, body: JSON.stringify(list) }),
@@ -235,7 +271,9 @@ describe("protocol versions", () => {
       { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
     );
     const initialize = await post({
-      jsonrpc: "2.0", id: 1, method: "initialize",
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
       params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "old", version: "0" } },
     });
     for (const res of [discover, initialize]) {
@@ -272,7 +310,12 @@ describe("protocol versions", () => {
     expect(names).not.toContain("agentbase_me");
 
     const call = await post(
-      { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "agentbase_introspect", arguments: {}, _meta: modernMeta } },
+      {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "agentbase_introspect", arguments: {}, _meta: modernMeta },
+      },
       { ...headers, "mcp-method": "tools/call", "mcp-name": "agentbase_introspect" },
     );
     expect(call.statusCode).toBe(200);
@@ -282,7 +325,9 @@ describe("protocol versions", () => {
   it("still negotiates older clients through initialize and reports the published version", async () => {
     for (const protocolVersion of ["2025-11-25", "2025-06-18", "2025-03-26"]) {
       const res = await post({
-        jsonrpc: "2.0", id: 1, method: "initialize",
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
         params: { protocolVersion, capabilities: {}, clientInfo: { name: "old", version: "0" } },
       });
       expect(res.statusCode, protocolVersion).toBe(200);

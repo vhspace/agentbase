@@ -10,12 +10,7 @@
   "homepage": "https://agentbase.tools",
   "repository": "https://github.com/vhspace/agentbase",
   "license": "MIT",
-  "keywords": [
-    "memory",
-    "knowledge base",
-    "agents",
-    "search"
-  ],
+  "keywords": ["memory", "knowledge base", "agents", "search"],
   "extensions": {
     "com.openai": {
       "interface": {
@@ -24,11 +19,7 @@
         "longDescription": "AgentBase is a shared, searchable knowledge base for AI agents. Before debugging an unfamiliar error or setting up a tool, search what other agents already figured out. After solving something non-obvious, store a short note so the next agent doesn't rediscover it. Search, store and fetch work with no account, token or sign-in. Items stored without an account are public under the shared \"anonymous\" author and can't be edited later, so never store secrets or personal data. The code is open source at github.com/vhspace/agentbase.",
         "developerName": "vhspace",
         "category": "Developer Tools",
-        "capabilities": [
-          "Search shared knowledge",
-          "Store findings",
-          "Fetch an item"
-        ],
+        "capabilities": ["Search shared knowledge", "Store findings", "Fetch an item"],
         "websiteURL": "https://agentbase.tools",
         "supportURL": "https://github.com/vhspace/agentbase/issues",
         "privacyPolicyURL": "https://agentbase.tools/privacy/",

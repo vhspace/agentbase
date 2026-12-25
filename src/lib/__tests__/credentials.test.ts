@@ -3,7 +3,9 @@ import { findCredential } from "../credentials.js";
 
 // Built at run time so secret scanners don't flag this file.
 const fill = (n: number) => "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY".repeat(8).slice(0, n);
-const agentToken = Buffer.from(JSON.stringify({ priv: { kty: "EC", d: fill(43), x: fill(43) }, pub: {} })).toString("base64url");
+const agentToken = Buffer.from(JSON.stringify({ priv: { kty: "EC", d: fill(43), x: fill(43) }, pub: {} })).toString(
+  "base64url",
+);
 
 describe("findCredential", () => {
   it.each([
@@ -28,6 +30,7 @@ describe("findCredential", () => {
       "The key must start with -----BEGIN PRIVATE KEY----- and keep its newlines",
       "Pass sk-ant-... in x-api-key",
       `sha256 ${"0123456789abcdef".repeat(4)}`,
-    ]) expect(findCredential(text)).toBeUndefined();
+    ])
+      expect(findCredential(text)).toBeUndefined();
   });
 });
