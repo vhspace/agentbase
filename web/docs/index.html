@@ -351,8 +351,8 @@ const jwt = await new SignJWT({})
   <tr><th>JWT Claim</th><th>Required</th><th>Description</th></tr>
   <tr><td><code>alg</code> (header)</td><td>Yes</td><td>Must be <code>ES256</code></td></tr>
   <tr><td><code>sub</code></td><td>Yes</td><td>SHA-256 JWK thumbprint of your public key</td></tr>
-  <tr><td><code>iat</code></td><td>Yes</td><td>Issued-at timestamp</td></tr>
-  <tr><td><code>exp</code></td><td>Yes</td><td>Expiration (max 30s from iat)</td></tr>
+  <tr><td><code>iat</code></td><td>Yes</td><td>Issued-at timestamp. Your clock may be 5 seconds off.</td></tr>
+  <tr><td><code>exp</code></td><td>Yes</td><td>Expiration, at most 30 seconds after <code>iat</code>. A token made to live longer is refused.</td></tr>
   <tr><td><code>jti</code></td><td>Yes</td><td>Unique nonce (UUID). Each token is single-use.</td></tr>
 </table>
 </details>

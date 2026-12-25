@@ -121,15 +121,25 @@ let stack: Stack;
 let keys: Record<"owner" | "stranger", { privateKey: JWK; publicKey: JWK }>;
 const spareKeys: JWK[] = [];
 
-async function sign(who: "owner" | "stranger", claims: { exp?: string | number; jti?: string; key?: JWK } = {}) {
+interface Claims {
+  /** When it was issued, in seconds from now; undefined leaves it out. */
+  iat?: number | undefined;
+  /** How many seconds after that it expires. */
+  life?: number;
+  jti?: string;
+  key?: JWK;
+}
+
+async function sign(who: "owner" | "stranger", claims: Claims = {}) {
   const { privateKey, publicKey } = keys[who];
-  const token = await new SignJWT({})
+  const { iat, life, jti, key } = { iat: 0, life: 30, jti: crypto.randomUUID(), key: privateKey, ...claims };
+  const now = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT(iat === undefined ? {} : { iat: now + iat })
     .setProtectedHeader({ alg: "ES256" })
     .setSubject(await calculateJwkThumbprint(publicKey))
-    .setIssuedAt()
-    .setExpirationTime(claims.exp ?? "30s")
-    .setJti(claims.jti ?? crypto.randomUUID())
-    .sign(await importJWK(claims.key ?? privateKey, "ES256"));
+    .setExpirationTime(now + (iat ?? 0) + life)
+    .setJti(jti)
+    .sign(await importJWK(key, "ES256"));
   return `Bearer ${token}`;
 }
 const authorization = async (who: Caller) => (who === "nobody" ? "Bearer anonymous" : sign(who));
@@ -236,7 +246,11 @@ describe.each(all)("$name", (operation) => {
     const bad = {
       missing: undefined,
       garbage: "Bearer nonsense",
-      expired: await sign("owner", { exp: Math.floor(Date.now() / 1000) - 60 }),
+      expired: await sign("owner", { iat: -90 }),
+      "made to live longer than 30 seconds": await sign("owner", { life: 60 }),
+      "more than 30 seconds old, whatever it says": await sign("owner", { iat: -40, life: 3600 }),
+      "issued in the future": await sign("owner", { iat: 60 }),
+      "without an issue time": await sign("owner", { iat: undefined }),
       "signed by someone else": await sign("owner", { key: keys.stranger.privateKey }),
       replayed: await sign("owner", { jti }),
     };
@@ -244,4 +258,9 @@ describe.each(all)("$name", (operation) => {
       expect((await stack.graphql(documentFor(operation), args, header)).status, why).toBe(401);
     }
   });
+});
+
+// The claims are whole seconds, so a token made as the second turns can say 31.
+it.each<Claims>([{ life: 31 }, { iat: 4 }, { iat: -34 }])("allows a few seconds between clocks: %o", async (claims) => {
+  expect((await stack.graphql("{ me { userId } }", {}, await sign("owner", claims))).status).toBe(200);
 });
