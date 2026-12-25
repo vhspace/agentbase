@@ -145,8 +145,10 @@ The MCP server and backend infrastructure are open source. See [`packages/mcp`](
 `pnpm check` runs everything CI and a release need: Biome (lint and format), knip (dead files, exports
 and dependencies), the strict compiler (the `.mjs` scripts too, through JSDoc types), the ratchet and the
 tests. `pnpm fix` applies what Biome can fix. `pnpm install` turns on a pre-commit hook
-that checks the staged files.
+that checks the staged files. In a checkout without packages it says that nothing was checked and lets
+the commit through. A branch from before `.githooks` runs no hook at all until it is rebased.
 
 The ratchet keeps problems from growing. `scripts/quality/ratchet.json` lists files over 600 lines, and
-the count per file of any rule that isn't fixed everywhere yet. The check fails when a number goes up.
-When one goes down, `node scripts/quality/ratchet.mjs --update` records it.
+the count per file of any rule that isn't fixed everywhere yet. The check fails when a number goes up,
+and when a checker didn't finish. One that went down passes; the commit hook records it where it can, and
+`node scripts/quality/ratchet.mjs --update` records the rest.

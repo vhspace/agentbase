@@ -1,9 +1,24 @@
 #!/bin/sh
-# Lint and format of the staged files only. `pnpm check` runs everything.
+# Lints and formats the staged files, and writes lower numbers into the ratchet's list.
+# `pnpm check` runs everything.
+set -- '*.[jt]s' '*.[jt]sx' '*.[cm][jt]s' '*.css' '*.json' '*.jsonc'
+git diff --cached --quiet -- "$@" && exit 0
+
+# Every worktree runs this hook, also one where nothing was installed yet. And editors and scheduled
+# jobs often run git without Node on the PATH.
+node=$(command -v node || ls -t "${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin/node 2>/dev/null | head -n 1)
+biome=node_modules/@biomejs/biome/bin/biome
+if ! "$node" "$biome" --version >/dev/null 2>&1; then
+  echo "Nothing was checked: no Node, or no packages in this checkout. 'pnpm check' checks everything." >&2
+  exit 0
+fi
+
 # Biome reads the files on disk, so what is staged has to be what is there.
-partly=$(git status --porcelain | sed -n 's/^[ACMR]M //p')
+partly=$(git status --porcelain -- "$@" | sed -n 's/^[ACMR]M //p')
 if [ -n "$partly" ]; then
   printf 'Staged, but changed again since. Stage or stash the rest first:\n%s\n' "$partly" >&2
   exit 1
 fi
-exec node_modules/.bin/biome check --staged --error-on-warnings --no-errors-on-unmatched
+
+"$node" "$biome" check --staged --error-on-warnings --no-errors-on-unmatched || exit 1
+"$node" scripts/quality/ratchet.mjs --commit || echo "The ratchet's list wasn't updated; the commit goes on." >&2

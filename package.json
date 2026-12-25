@@ -11,7 +11,7 @@
     "fix": "biome check --write .",
     "knip": "knip",
     "typecheck": "tsc --noEmit",
-    "ratchet": "node --test scripts/quality/ratchet.test.mjs && node scripts/quality/ratchet.mjs",
+    "ratchet": "node --test scripts/quality/*.test.mjs && node scripts/quality/ratchet.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:smoke": "node scripts/smoke.mjs",
