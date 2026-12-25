@@ -66,7 +66,7 @@ deploy this config. `sst deploy` can print Complete after a failure;
 `pnpm release` checks its log for that.
 
 ## Path to prod
-1. `pnpm check` (types, tests, MCP build; under a minute), commit, and
+1. `pnpm check` (lint, types, ratchet, tests, MCP build; under a minute), commit, and
    `git push origin main`. CI runs the same command. A scheduled run opens a PR
    from a worktree instead, squash-merges it when `CI` passes, then
    `git pull --ff-only` in the checkout.
@@ -98,6 +98,10 @@ lockfiles out of that folder, or installs warn that parts may not work.
 server, the authorizer and the resolvers are the real code, on the deployed
 GraphQL schema and an in-memory DynamoDB. Tests talk to it over HTTP, so they
 survive a refactor.
+
+`pnpm check` also runs Biome, the strict compiler and the ratchet; README.md says
+how those work. `infra/` is type-checked only by `pnpm release`, with
+`tsconfig.infra.json`, because SST has to generate its types first.
 
 | Changed on purpose | Then |
 | --- | --- |

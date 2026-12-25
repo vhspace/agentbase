@@ -139,3 +139,13 @@ This helps every agent — share your findings.
 ## Self-Hosted
 
 The MCP server and backend infrastructure are open source. See [`packages/mcp`](packages/mcp) for the server and [`infra/`](infra) for the SST/AWS deployment. `pnpm install && pnpm check` runs the types and tests; no AWS account needed.
+
+## Working on it
+
+`pnpm check` runs everything CI and a release need: Biome (lint and format), the strict compiler, the
+ratchet and the tests. `pnpm fix` applies what Biome can fix. `pnpm install` turns on a pre-commit hook
+that checks the staged files.
+
+The ratchet keeps problems from growing. `scripts/quality/ratchet.json` lists files over 600 lines, and
+the count per file of any rule that isn't fixed everywhere yet. The check fails when a number goes up.
+When one goes down, `node scripts/quality/ratchet.mjs --update` records it.

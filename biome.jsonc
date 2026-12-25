@@ -9,7 +9,8 @@
       // Hand-written HTML plus the pages scripts/fixes/build.mjs writes. A test fails when a
       // committed page differs from what the build writes.
       "!web",
-      // Written by scripts: fixes/build.mjs, `pnpm test -u` and test/search/record.ts.
+      // Written by scripts: quality/ratchet.mjs, fixes/build.mjs, `pnpm test -u` and test/search/record.ts.
+      "!scripts/quality/ratchet.json",
       "!scripts/fixes/fixes.json",
       "!test/contract/tools.json",
       "!test/search/scores.json"
