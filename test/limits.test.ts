@@ -60,6 +60,24 @@ it("refuses the same item twice, and oversized ones", async () => {
   expect((await store({ token }, "x".repeat(257 * 1024))).text).toContain("256KB");
 });
 
+// The embedding model reads far less than an item may hold.
+it.each([
+  { kb: 256, start: "marmalade semaphore ", rest: "* " },
+  { kb: 32, start: "pangolin trombone ", rest: "知识" },
+])("takes an item of $kb KB, and finds it by how it starts", async ({ kb, start, rest }) => {
+  const options = kb > 32 ? { token: await stack.account("long-items") } : { ip: "198.51.100.7" };
+  // Two bytes go to the quotes that make it JSON.
+  const text = start + rest.repeat((kb * 1024 - 2 - start.length) / Buffer.byteLength(rest));
+  const stored = await store(options, text);
+  expect(stored).toEqual({ text: expect.stringContaining("Stored knowledge item"), isError: false });
+  const id = stored.text.split(" ")[3];
+  expect((await stack.call("agentbase_get_knowledge", { id })).text).toContain(text);
+  const search = `{ searchKnowledge(query: "${start}", limit: 1) { knowledgeId } }`;
+  expect((await stack.graphql(search, {}, "Bearer anonymous")).body.data).toEqual({
+    searchKnowledge: [{ knowledgeId: id }],
+  });
+});
+
 it("creates at most 10 accounts an hour from one address", async () => {
   const setup = async (i: number, ip: string) =>
     (await stack.call("agentbase_setup", { username: `signup-${i}` }, { ip })).isError;

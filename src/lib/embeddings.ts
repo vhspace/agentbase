@@ -1,4 +1,4 @@
-import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { BedrockRuntimeClient, InvokeModelCommand, ValidationException } from "@aws-sdk/client-bedrock-runtime";
 import {
   CreateIndexCommand,
   CreateVectorBucketCommand,
@@ -60,7 +60,22 @@ async function ensureVectorIndex(): Promise<void> {
   vectorIndexReady = true;
 }
 
+/**
+ * The vector for a text, or for the beginning of one that is too long. The model takes 50,000 characters
+ * and 8,192 tokens at most. Only it can count tokens, so when it refuses a text it gets half as much.
+ */
 async function generateEmbedding(text: string): Promise<number[]> {
+  for (let length = Math.min(text.length, 50_000); ; length = Math.floor(length / 2)) {
+    try {
+      return await embed(text.slice(0, length));
+    } catch (err) {
+      // 2,000 characters are never too many tokens: something else is wrong with it.
+      if (!(err instanceof ValidationException) || length <= 2000) throw err;
+    }
+  }
+}
+
+async function embed(text: string): Promise<number[]> {
   const body = JSON.stringify({
     inputText: text,
     dimensions: DIMENSIONS,

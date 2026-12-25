@@ -1,4 +1,4 @@
-import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { BedrockRuntimeClient, InvokeModelCommand, ValidationException } from "@aws-sdk/client-bedrock-runtime";
 import {
   DeleteVectorsCommand,
   ListIndexesCommand,
@@ -39,6 +39,18 @@ function matches(filter: Filter | undefined, metadata: Metadata): boolean {
   return Object.entries(filter).every(([key, { $eq }]) => metadata[key] === $eq);
 }
 
+/**
+ * What Titan Text Embeddings V2 takes: at most 50,000 characters and 8,192 tokens. It counts about 4.7
+ * characters of English to a token; other scripts take a token or more for each.
+ */
+function refuseLongInput(text: string) {
+  const ascii = text.match(/[ -~\s]/g)?.length ?? 0;
+  const tokens = Math.ceil(ascii / 4.7) + text.length - ascii;
+  if (text.length > 50_000 || tokens > 8192) {
+    throw new ValidationException({ message: `Too many input tokens: ${tokens}`, $metadata: {} });
+  }
+}
+
 /** Bedrock and S3 Vectors, answered from memory. */
 export async function mockVectors(embedder: Embedder) {
   const items = new Map<string, { vector: number[]; metadata: Metadata }>();
@@ -59,6 +71,7 @@ export async function mockVectors(embedder: Embedder) {
     .callsFake(({ modelId, body }: { modelId: string; body: Uint8Array }) => {
       const { inputText, dimensions, normalize } = JSON.parse(new TextDecoder().decode(body));
       Object.assign(asked, { model: modelId, dimensions, normalize });
+      refuseLongInput(inputText);
       return { body: encode({ embedding: embedder.embed(inputText) }) };
     });
 
