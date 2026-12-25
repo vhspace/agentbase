@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      // Docs are prose, wrapped by hand.
+      "!**/*.md",
+      // Hand-written HTML plus the pages scripts/fixes/build.mjs writes. A test fails when a
+      // committed page differs from what the build writes.
+      "!web",
+      // Written by scripts: fixes/build.mjs, `pnpm test -u` and test/search/record.ts.
+      "!scripts/fixes/fixes.json",
+      "!test/contract/tools.json",
+      "!test/search/scores.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "linter": { "enabled": false },
+  "assist": { "enabled": false },
+  "overrides": [
+    // Inlined as is into every page, so it stays compact.
+    { "includes": ["scripts/fixes/site.css"], "formatter": { "enabled": false } }
+  ]
+}
