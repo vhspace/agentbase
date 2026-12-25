@@ -9,6 +9,7 @@ import {
   isObjectType,
   parse,
   validate,
+  valueFromASTUntyped,
 } from "graphql";
 import { must } from "../must.js";
 
@@ -33,6 +34,8 @@ export function loadSchema(): GraphQLSchema {
       throw new GraphQLError("has an invalid value.");
     }
   };
+  // The same for JSON written into the query itself, which graphql-js reads on its own path.
+  json.parseLiteral = (node, variables) => json.parseValue(valueFromASTUntyped(node, variables));
   json.serialize = (value) => JSON.stringify(value);
   return schema;
 }
