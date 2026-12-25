@@ -9,7 +9,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @vhspace/agentbase-mcp test && pnpm --filter @vhspace/agentbase-mcp build",
     "lint": "biome check --error-on-warnings .",
     "fix": "biome check --write .",
-    "typecheck": "tsc --noEmit -p tsconfig.src.json",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:smoke": "node scripts/smoke.mjs",

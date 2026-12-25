@@ -1,6 +1,0 @@
-{
-  // Everything but infra/ and sst.config.ts, whose types SST generates on first
-  // use. `pnpm release` checks those too.
-  "extends": "./tsconfig.json",
-  "include": ["src", "test", "scripts", "packages/mcp/src", "packages/mcp/__tests__"]
-}

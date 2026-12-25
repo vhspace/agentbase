@@ -1,0 +1,15 @@
+{
+  // Checked by `pnpm release`, because SST generates these types on first use. That pulls in SST's
+  // own TypeScript source, which doesn't compile with the stricter options of tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "noImplicitOverride": false,
+    "noImplicitReturns": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["infra", "sst.config.ts"],
+  "exclude": ["node_modules", ".sst"]
+}

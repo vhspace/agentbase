@@ -256,7 +256,7 @@ async function release() {
   const dir = process.cwd();
   await guardDiff(dir);
   // The diff generates the types that infra/ needs, so this can't run in CI.
-  run(["pnpm", "exec", "tsc", "--noEmit"]);
+  run(["pnpm", "exec", "tsc", "--noEmit", "-p", "tsconfig.infra.json"]);
   if (options["dry-run"]) return console.log("\nDry run: stopping before the deploy.");
 
   const good = released("good");

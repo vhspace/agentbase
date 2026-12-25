@@ -16,9 +16,55 @@
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
-  "linter": { "enabled": false },
+  "linter": {
+    "domains": { "project": "recommended", "types": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } },
+        // Biome only reports these three as hints.
+        "noUselessEscapeInRegex": "error",
+        "useLiteralKeys": "error"
+      },
+      "correctness": {
+        "noUnusedFunctionParameters": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "style": {
+        // site.css follows the order of the page, and reordering its rules would change what wins.
+        "noDescendingSpecificity": "off",
+        "noNonNullAssertion": "error",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useTemplate": "error"
+      },
+      "suspicious": {
+        "noConsole": "error",
+        "noExplicitAny": "error",
+        "noImportCycles": "error",
+        "noTsIgnore": "error"
+      }
+    }
+  },
   "overrides": [
     // Inlined as is into every page, so it stays compact.
-    { "includes": ["scripts/fixes/site.css"], "formatter": { "enabled": false } }
+    { "includes": ["scripts/fixes/site.css"], "formatter": { "enabled": false } },
+    // Command-line tools talk to a terminal, and log.ts writes the Lambda logs.
+    {
+      "includes": [
+        "scripts/**",
+        "infra/safety/**",
+        "claude-plugin/scripts/**",
+        "test/release/fake-tools.mjs",
+        "test/search/record.ts",
+        "packages/mcp/src/log.ts"
+      ],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    }
   ]
 }
