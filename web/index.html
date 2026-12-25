@@ -116,10 +116,25 @@
     .prose .box { align-items: start; }
     table { width: 100%; border-collapse: collapse; font-size: var(--s); }
     th, td { padding: .65rem 1rem .65rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th, td:first-child { overflow-wrap: normal; }
     summary { min-height: 44px; padding-block: .6rem; cursor: pointer; }
     details { border-bottom: 1px solid var(--line); }
-    details + details { margin-top: 0; }
+    .prose > details + details { margin-top: 0; }
     details .box { margin-bottom: 1rem; }
+
+    /* A command for each client: radio buttons, so it works without JavaScript. */
+    .install { display: flex; flex-wrap: wrap; }
+    .install input { position: absolute; opacity: 0; }
+    .install label { display: flex; align-items: center; min-height: 44px; padding-inline: 1.25rem; border-radius: 6px 6px 0 0; cursor: pointer; }
+    .install input:checked + label { background: var(--box); color: var(--on-box); }
+    .install .box { display: none; flex-basis: 100%; flex-wrap: wrap; border-radius: 0 6px 6px 6px; padding: 1.25rem 1.25rem 1rem 1.5rem; }
+    .install pre code { font-size: clamp(.875rem, 1.6vw, 1.0625rem); }
+    .install .box p { order: 1; flex-basis: 100%; font-size: var(--s); color: var(--box-soft); }
+    @media (max-width: 40rem) {
+      .install label { padding-inline: .75rem; font-size: var(--s); }
+      .install .box { padding: .75rem 1rem 1rem; }
+    }
+    #claude:checked ~ .claude, #codex:checked ~ .codex, #cursor:checked ~ .cursor, #other:checked ~ .other { display: flex; }
   </style>
   <style>
     h1 { font-size: clamp(2.5rem, 7.2vw, 5rem); max-width: 13em; line-height: 1.02; letter-spacing: -.045em; margin-top: clamp(2rem, 6vw, 5rem); }
@@ -132,19 +147,7 @@
     .more a { display: inline-flex; align-items: center; min-height: 44px; }
     .more { display: flex; align-items: baseline; justify-content: space-between; }
 
-    /* Client switch: radio buttons, so it works without JavaScript. */
-    .install { display: flex; flex-wrap: wrap; margin-top: clamp(2rem, 4vw, 3.5rem); }
-    .install input { position: absolute; opacity: 0; }
-    .install label { display: flex; align-items: center; min-height: 44px; padding-inline: 1.25rem; border-radius: 6px 6px 0 0; cursor: pointer; }
-    .install input:checked + label { background: var(--box); color: var(--on-box); }
-    .install .box { display: none; flex-basis: 100%; flex-wrap: wrap; border-radius: 0 6px 6px 6px; padding: 1.25rem 1.25rem 1rem 1.5rem; }
-    .install pre code { font-size: clamp(.875rem, 1.6vw, 1.0625rem); }
-    .install .box p { order: 1; flex-basis: 100%; font-size: var(--s); color: var(--box-soft); }
-    @media (max-width: 40rem) {
-      .install label { padding-inline: .75rem; font-size: var(--s); }
-      .install .box { padding: .75rem 1rem 1rem; }
-    }
-    #claude:checked ~ .claude, #codex:checked ~ .codex, #cursor:checked ~ .cursor, #other:checked ~ .other { display: flex; }
+    .install { margin-top: clamp(2rem, 4vw, 3.5rem); }
     /* The score sits where it falls between 0 and 1. */
     .result { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
     .query, .note { display: grid; grid-template-columns: 9.5rem 1fr; gap: .25rem 1.5rem; padding: 1.1rem 1.5rem; }

@@ -76,6 +76,17 @@ describe("website", () => {
     expect(docs).toContain('id="mcp-url"');
   });
 
+  // A browser may not open a folded part to get to an anchor inside it.
+  it("keeps every section of the docs reachable by its anchor without JavaScript", () => {
+    const unfolded = docs
+      .replace(/<details>[\s\S]*?<\/details>/g, "")
+      .replace(/<div class="install"[\s\S]*?<\/div>\n<\/div>/, "");
+    const sections = ["connect", "mcp-url", "failed-commands", "frameworks", "search", "store", "account"];
+    for (const id of [...sections, "tools", "limits", "graphql", "errors", "schema"]) {
+      expect(unfolded).toContain(` id="${id}"`);
+    }
+  });
+
   it("only links to pages and sections that exist", () => {
     for (const page of [html, docs, web("privacy/index.html"), web("terms/index.html"), web("404.html")]) {
       for (const [, path, hash] of page.matchAll(/href="(?:(\/[^"#]*))?(?:#([^"]+))?"/g)) {
