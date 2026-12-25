@@ -55,6 +55,8 @@ function refuseLongInput(text: string) {
 export async function mockVectors(embedder: Embedder) {
   const items = new Map<string, { vector: number[]; metadata: Metadata }>();
   const asked = { index: "", model: "", dimensions: 0, normalize: false };
+  /** Every text the model has read, oldest first. */
+  const read: string[] = [];
 
   // Same bucket and index names as production, apart from the stage.
   Object.assign(globalThis, { $app: { stage: "test" } });
@@ -72,6 +74,7 @@ export async function mockVectors(embedder: Embedder) {
       const { inputText, dimensions, normalize } = JSON.parse(new TextDecoder().decode(body));
       Object.assign(asked, { model: modelId, dimensions, normalize });
       refuseLongInput(inputText);
+      read.push(inputText);
       return { body: encode({ embedding: embedder.embed(inputText) }) };
     });
 
@@ -95,5 +98,5 @@ export async function mockVectors(embedder: Embedder) {
         .slice(0, topK),
     };
   });
-  return { items, asked };
+  return { items, asked, read };
 }

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { must } from "./must.js";
 import { type Stack, startStack } from "./stack/index.js";
 
 // The limits that keep one caller from flooding the shared pool. Counts are in
@@ -76,6 +77,28 @@ it.each([
   expect((await stack.graphql(search, {}, "Bearer anonymous")).body.data).toEqual({
     searchKnowledge: [{ knowledgeId: id }],
   });
+});
+
+it("never cuts a character in half to make an item fit", async () => {
+  // 50,000 and its halves all end in the middle of an emoji.
+  const stored = await store({ token: await stack.account("emoji") }, `x${"🦜".repeat(30_000)}`);
+  expect(stored.isError).toBe(false);
+  expect(stack.vectors.read.at(-1)).toMatch(/^x(🦜)+$/u);
+});
+
+it("reads the same part of a long item when only its topic changes", async () => {
+  const token = await stack.account("long-update");
+  const [title, summary, log] = ["Marmalade semaphore", "Turn the pelican off", "* ".repeat(60_000)];
+  const id = must((await store({ token }, JSON.stringify({ title, log, summary }))).text.split(" ")[3]);
+  const row = must((await stack.rows()).find((r) => r.knowledgeId === id));
+  // DynamoDB returns the keys of a map in its own order.
+  await stack.putRow({ ...row, content: { log, summary, title } });
+  const updated = await stack.call("agentbase_update_knowledge", { id, topic: "limits.moved" }, { token });
+  expect(updated.isError).toBe(false);
+  const [before, after] = stack.vectors.read.slice(-2);
+  expect(after).toBe(before);
+  expect(after).toContain(title);
+  expect(after).toContain(summary);
 });
 
 it("creates at most 10 accounts an hour from one address", async () => {

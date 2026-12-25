@@ -67,7 +67,7 @@ async function ensureVectorIndex(): Promise<void> {
 async function generateEmbedding(text: string): Promise<number[]> {
   for (let length = Math.min(text.length, 50_000); ; length = Math.floor(length / 2)) {
     try {
-      return await embed(text.slice(0, length));
+      return await embed(text.slice(0, length).replace(/\p{Surrogate}$/u, "")); // no half characters
     } catch (err) {
       // 2,000 characters are never too many tokens: something else is wrong with it.
       if (!(err instanceof ValidationException) || length <= 2000) throw err;
@@ -99,7 +99,14 @@ function extractText(content: unknown, contentType: string): string {
   if (contentType === "text/plain" && typeof content === "string") {
     return content;
   }
-  return JSON.stringify(content);
+  const json = JSON.stringify(content);
+  // Anything shorter fits the model whole.
+  if (json.length <= 2000 || !content || typeof content !== "object" || Array.isArray(content)) return json;
+  // Only the beginning may be read, and DynamoDB returns the fields in its own order. The shortest go first,
+  // so the title and summary are read whatever the order, and an update doesn't change what a search finds.
+  const fields = Object.entries(content).map(([name, value]) => ({ name, value, size: JSON.stringify(value).length }));
+  fields.sort((a, b) => a.size - b.size || (a.name < b.name ? -1 : 1));
+  return JSON.stringify(Object.fromEntries(fields.map(({ name, value }) => [name, value])));
 }
 
 export async function storeEmbedding(
