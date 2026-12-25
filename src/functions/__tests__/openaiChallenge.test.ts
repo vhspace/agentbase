@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/oauth/server.js", () => ({ loadOAuthConfig: () => undefined, OAuthServer: class {} }));
 const { openaiChallenge } = await import("../oauth.js");

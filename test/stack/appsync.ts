@@ -4,11 +4,11 @@ import {
   buildSchema,
   execute,
   GraphQLError,
+  type GraphQLScalarType,
+  type GraphQLSchema,
   isObjectType,
   parse,
   validate,
-  type GraphQLScalarType,
-  type GraphQLSchema,
 } from "graphql";
 
 type Handler = (event: never) => Promise<unknown>;

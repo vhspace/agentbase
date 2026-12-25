@@ -1,12 +1,12 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import {
-  S3VectorsClient,
+  CreateIndexCommand,
+  CreateVectorBucketCommand,
+  DeleteVectorsCommand,
+  ListIndexesCommand,
   PutVectorsCommand,
   QueryVectorsCommand,
-  DeleteVectorsCommand,
-  CreateVectorBucketCommand,
-  CreateIndexCommand,
-  ListIndexesCommand,
+  S3VectorsClient,
 } from "@aws-sdk/client-s3vectors";
 import { logger } from "./powertools.js";
 

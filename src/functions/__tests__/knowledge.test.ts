@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { AppSyncResolverEvent } from "aws-lambda";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock embeddings
 vi.mock("../../lib/embeddings.js", () => ({

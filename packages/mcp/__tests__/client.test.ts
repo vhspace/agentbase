@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { gql } from "../src/client.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateKeypair } from "../src/auth.js";
+import { gql } from "../src/client.js";
 
 afterEach(() => vi.restoreAllMocks());
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const gqlPublic = vi.fn();
 vi.mock("../src/client.js", () => ({

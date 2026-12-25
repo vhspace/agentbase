@@ -1,4 +1,4 @@
-import { signRequest, type Credential } from "./auth.js";
+import { type Credential, signRequest } from "./auth.js";
 import type { ClientKind } from "./clientKind.js";
 
 interface GraphQLResponse {

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import { describe, expect, it } from "vitest";
 import { clientIpFrom } from "../src/clientIp.js";
 
 function ev(headers: Record<string, string>, sourceIp = "130.176.0.10"): APIGatewayProxyEventV2 {

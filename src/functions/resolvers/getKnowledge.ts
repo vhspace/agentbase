@@ -1,4 +1,4 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { AppError } from "../../lib/errors.js";
 

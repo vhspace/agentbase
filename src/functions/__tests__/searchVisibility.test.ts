@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { AppSyncResolverEvent } from "aws-lambda";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Entities and vectors backed by maps, so update and search see the same state.
 const items = new Map<string, Record<string, unknown>>();

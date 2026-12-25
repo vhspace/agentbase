@@ -1,16 +1,16 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
-import { ulid } from "ulidx";
-import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
-import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
-import { storeEmbedding } from "../../lib/embeddings.js";
-import { AppError } from "../../lib/errors.js";
-import type { CreateKnowledgeInput } from "../../lib/types.js";
 import { createHash } from "node:crypto";
-import { ANONYMOUS_USER_ID, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
-import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
-import { resetRateLimit } from "../../lib/ratelimit.js";
-import { assertLabels } from "../../lib/labels.js";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
+import { ulid } from "ulidx";
+import { ANONYMOUS_USER_ID, addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
 import { assertNoCredential } from "../../lib/credentials.js";
+import { storeEmbedding } from "../../lib/embeddings.js";
+import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
+import { AppError } from "../../lib/errors.js";
+import { assertLabels } from "../../lib/labels.js";
+import { limitAccountStores, limitOrThrow } from "../../lib/limits.js";
+import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
+import { resetRateLimit } from "../../lib/ratelimit.js";
+import type { CreateKnowledgeInput } from "../../lib/types.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;
 const MAX_CONTENT_SIZE = 256 * 1024; // 256KB

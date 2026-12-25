@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { startStack, type Stack } from "./stack/index.js";
+import { type Stack, startStack } from "./stack/index.js";
 
 // Two promises: a private item reaches its owner and nobody else, and an
 // anonymous item can't be changed by anyone.

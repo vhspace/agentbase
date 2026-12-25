@@ -1,4 +1,4 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { UserEntity } from "../../lib/entities/user.js";
 import { AppError } from "../../lib/errors.js";
 

@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { gql } from "../client.js";
 import type { Credential } from "../auth.js";
+import { gql } from "../client.js";
 
 export function registerProfileTools(server: McpServer, cred: Credential): void {
   server.registerTool(

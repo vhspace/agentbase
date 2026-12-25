@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
+import { type HttpRequest, loadOAuthConfig, OAuthServer } from "../lib/oauth/server.js";
 import { logger } from "../lib/powertools.js";
-import { OAuthServer, loadOAuthConfig, type HttpRequest } from "../lib/oauth/server.js";
 
 const config = loadOAuthConfig();
 const server = config ? new OAuthServer(config) : undefined;

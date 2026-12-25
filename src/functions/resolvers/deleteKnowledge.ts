@@ -1,8 +1,8 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
-import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
-import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { deleteVector } from "../../lib/embeddings.js";
+import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { AppError } from "../../lib/errors.js";
+import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
 
 async function resolve(event: AppSyncResolverEvent<{ id: string }>) {
   const identity = event.identity as AppSyncIdentityLambda | null;

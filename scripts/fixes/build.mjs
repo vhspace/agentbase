@@ -10,7 +10,7 @@
 // --refresh lists the items of the account whose token is in AGENTBASE_TOKEN
 // (the seed-curator account). Only that account's items get pages: anonymous
 // items are written by strangers and nobody reviews them.
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 

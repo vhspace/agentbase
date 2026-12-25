@@ -1,5 +1,5 @@
 import { api, authorizerFn } from "./api";
-import { mcpFn, mcpCdn } from "./mcp";
+import { mcpCdn, mcpFn } from "./mcp";
 import { oauthFn } from "./oauth";
 
 // Prod only. Every error alarm here sat at zero for the week before it was

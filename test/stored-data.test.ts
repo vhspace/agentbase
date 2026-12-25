@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { generateKeypair, encodeToken } from "../packages/mcp/src/auth.js";
-import { startStack, type Stack } from "./stack/index.js";
+import { encodeToken, generateKeypair } from "../packages/mcp/src/auth.js";
+import { type Stack, startStack } from "./stack/index.js";
 
 // Rows and index entries written by earlier releases, spelled out as they are
 // stored. If one of these fails, a change to a key, an entity version or a

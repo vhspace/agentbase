@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { handler } from "../src/handler.js";
 import { readFileSync } from "node:fs";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import { describe, expect, it, vi } from "vitest";
+import { handler } from "../src/handler.js";
 import { SERVER_VERSION } from "../src/index.js";
 
 function event(

@@ -1,7 +1,7 @@
 import { api } from "./api";
 import { cdn } from "./cdn";
-import { mcpFn, mcpCdn } from "./mcp";
 import { table } from "./database";
+import { mcpCdn, mcpFn } from "./mcp";
 
 const REGION = "us-east-1";
 

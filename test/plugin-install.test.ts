@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { startStack, type Stack } from "./stack/index.js";
+import { type Stack, startStack } from "./stack/index.js";
 
 // The Claude Code plugin as people get it: the folder the marketplace points
 // at, copied somewhere empty, nothing installed, hooks run by a shell.

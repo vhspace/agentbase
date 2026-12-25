@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { generateKeyPair, exportJWK, importJWK, SignJWT } from "jose";
-import { loadServerKeys, isServerIssued, verifyAccessToken } from "../oauth.js";
+import { exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
+import { describe, expect, it } from "vitest";
+import { isServerIssued, loadServerKeys, verifyAccessToken } from "../oauth.js";
 
 const ISS = "https://mcp.example.test";
 

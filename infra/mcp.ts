@@ -1,6 +1,6 @@
 import { api } from "./api";
-import { oauthFn, OAUTH_PATHS } from "./oauth";
 import { viewerIpAssociation } from "./edge";
+import { OAUTH_PATHS, oauthFn } from "./oauth";
 import { internalForwardKey } from "./secrets";
 
 export const mcpFn = new sst.aws.Function("McpServer", {

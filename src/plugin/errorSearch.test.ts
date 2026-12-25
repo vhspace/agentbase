@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  scrub,
   buildQuery,
   commandsIn,
-  relevantHits,
   describe as describeHit,
   formatContext,
+  relevantHits,
+  scrub,
 } from "../../claude-plugin/scripts/error-search.mjs";
 
 describe("error-search hook", () => {

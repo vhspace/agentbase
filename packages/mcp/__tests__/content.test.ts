@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { normalizeContent } from "../src/tools/knowledge.js";
 
 describe("normalizeContent", () => {

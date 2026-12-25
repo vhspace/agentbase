@@ -1,4 +1,4 @@
-import { importJWK, jwtVerify, calculateJwkThumbprint, type JWK, type JWTPayload } from "jose";
+import { calculateJwkThumbprint, importJWK, type JWK, type JWTPayload, jwtVerify } from "jose";
 
 export async function computeFingerprint(jwk: JWK): Promise<string> {
   return calculateJwkThumbprint(jwk, "sha256");

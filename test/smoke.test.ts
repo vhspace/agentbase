@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { startStack, type Stack } from "./stack/index.js";
+import { type Stack, startStack } from "./stack/index.js";
 
 // scripts/smoke.mjs runs against production after every deploy, so check here
 // that it passes on a working server, stores nothing, and notices breakage.

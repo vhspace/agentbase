@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { generateKeyPair, exportJWK, SignJWT, type JWK } from "jose";
+import { exportJWK, generateKeyPair, type JWK, SignJWT } from "jose";
+import { describe, expect, it } from "vitest";
 import { computeFingerprint, validatePublicKey, verifyJwt } from "../keys.js";
 
 async function createTestKeyPair() {

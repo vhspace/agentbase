@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { gql, gqlPublic, type RequestContext } from "../client.js";
 import type { Credential } from "../auth.js";
+import { gql, gqlPublic, type RequestContext } from "../client.js";
 import { fenceStored } from "../storedText.js";
 
 type Call = (query: string, variables: Record<string, unknown>) => ReturnType<typeof gql>;

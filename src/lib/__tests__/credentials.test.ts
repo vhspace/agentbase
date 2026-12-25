@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { findCredential } from "../credentials.js";
 
 // Built at run time so secret scanners don't flag this file.

@@ -1,5 +1,5 @@
-import type { APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { createHash } from "node:crypto";
+import type { APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { SERVER_VERSION } from "./index.js";
 
 // MCP Server Card (SEP-2127, experimental-ext-server-card) and the AI Catalog

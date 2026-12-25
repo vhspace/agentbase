@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockClient } from "aws-sdk-client-mock";
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
-import { S3VectorsClient, QueryVectorsCommand, ListIndexesCommand } from "@aws-sdk/client-s3vectors";
+import { ListIndexesCommand, QueryVectorsCommand, S3VectorsClient } from "@aws-sdk/client-s3vectors";
+import { mockClient } from "aws-sdk-client-mock";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../powertools.js", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },

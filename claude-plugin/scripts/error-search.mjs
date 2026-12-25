@@ -11,7 +11,7 @@
 // must never break a session.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir, homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 

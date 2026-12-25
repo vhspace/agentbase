@@ -1,12 +1,12 @@
 import type { AppSyncResolverEvent } from "aws-lambda";
 import { ulid } from "ulidx";
-import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
-import { UserEntity } from "../../lib/entities/user.js";
+import { addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
 import { computeFingerprint, validatePublicKey } from "../../lib/auth/keys.js";
+import { UserEntity } from "../../lib/entities/user.js";
 import { AppError } from "../../lib/errors.js";
-import type { RegisterUserInput } from "../../lib/types.js";
-import { LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
+import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
+import type { RegisterUserInput } from "../../lib/types.js";
 import { assertProfileSize, isReservedUsername, publicPart } from "../../lib/users.js";
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/;

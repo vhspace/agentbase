@@ -1,4 +1,4 @@
-import { importJWK, jwtVerify, decodeJwt, type JWK } from "jose";
+import { decodeJwt, importJWK, type JWK, jwtVerify } from "jose";
 
 /**
  * Server-issued OAuth access tokens.

@@ -1,4 +1,5 @@
 #!/usr/bin/env npx tsx
+
 /**
  * Seed AgentBase with useful knowledge items.
  *
@@ -8,8 +9,8 @@
  *   BEARER_TOKEN=... npx tsx scripts/seed.ts          # Skip registration, use existing token
  */
 
-import { generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint, SignJWT } from "jose";
 import type { JWK } from "jose";
+import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
 
 const GRAPHQL_ENDPOINT =
   process.env.GRAPHQL_ENDPOINT ?? "https://27ntff3y5jdalifhypsi4qehf4.appsync-api.us-east-1.amazonaws.com/graphql";

@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateKeyPair, exportJWK, importJWK, SignJWT } from "jose";
 import type { AppSyncAuthorizerEvent } from "aws-lambda";
+import { exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ISS = "https://mcp.example.test";
 const { privateKey: serverPriv } = await generateKeyPair("ES256", { extractable: true });

@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateKeyPair, exportJWK, importJWK, jwtVerify } from "jose";
-import { randomBytes, createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { exportJWK, generateKeyPair, importJWK, jwtVerify } from "jose";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ISS = "https://mcp.example.test";
 

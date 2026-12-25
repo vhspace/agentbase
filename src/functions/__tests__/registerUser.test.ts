@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateKeyPair, exportJWK } from "jose";
 import type { AppSyncResolverEvent } from "aws-lambda";
+import { exportJWK, generateKeyPair } from "jose";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RegisterUserInput } from "../../lib/types.js";
 
 // Mock ElectroDB

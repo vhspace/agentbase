@@ -1,4 +1,4 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 
 // Knowledge stored without a credential is owned by this shared pseudo-user.
 // It is searchable like anything else but can never be edited or deleted by

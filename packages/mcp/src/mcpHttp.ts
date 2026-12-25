@@ -1,10 +1,10 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { McpServer } from "@modelcontextprotocol/server";
 import {
   createMcpHandler,
   isLegacyRequest,
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
-import type { McpServer } from "@modelcontextprotocol/server";
-import { AsyncLocalStorage } from "node:async_hooks";
 
 // The SDK logs a console.warn about responseMode "json" every time a handler
 // is built, so build it once. Each request's factory (which carries that

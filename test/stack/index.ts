@@ -4,7 +4,7 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "
 import { exportJWK, generateKeyPair } from "jose";
 import { createApi, type GraphQLAnswer } from "./appsync.js";
 import { startTable } from "./table.js";
-import { mockVectors, wordEmbedder, type Embedder } from "./vectors.js";
+import { type Embedder, mockVectors, wordEmbedder } from "./vectors.js";
 
 /**
  * The whole service on localhost: the MCP server behind a stand-in for

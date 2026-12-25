@@ -1,10 +1,10 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
-import { createMcpServer } from "./index.js";
-import { serveMcp } from "./mcpHttp.js";
 import { parseAuthorization } from "./auth.js";
-import { log } from "./log.js";
-import { classifyClient } from "./clientKind.js";
 import { clientIpFrom } from "./clientIp.js";
+import { classifyClient } from "./clientKind.js";
+import { createMcpServer } from "./index.js";
+import { log } from "./log.js";
+import { serveMcp } from "./mcpHttp.js";
 import { serveDiscovery } from "./serverCard.js";
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {

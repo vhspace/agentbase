@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, SignJWT, type JWK } from "jose";
-import { getNamedType, isObjectType, type GraphQLNamedType } from "graphql";
+import { type GraphQLNamedType, getNamedType, isObjectType } from "graphql";
+import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, type JWK, SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadSchema, operations } from "./stack/appsync.js";
-import { startStack, type Stack } from "./stack/index.js";
+import { type Stack, startStack } from "./stack/index.js";
 
 // Who may use each GraphQL operation and see each field. Both lists are checked
 // against graphql/schema.graphql, so anything new fails until it has a rule here.

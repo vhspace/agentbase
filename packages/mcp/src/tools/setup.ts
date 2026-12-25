@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { generateKeypair, encodeToken } from "../auth.js";
+import { encodeToken, generateKeypair } from "../auth.js";
 import { gqlPublic, type RequestContext } from "../client.js";
 
 const MCP_URL = process.env.MCP_URL ?? "https://mcp.agentbase.tools/mcp";

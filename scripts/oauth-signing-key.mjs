@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints a fresh P-256 private JWK with a kid, for the OAuthSigningKey secret.
-import { generateKeyPair, exportJWK, calculateJwkThumbprint } from "jose";
+import { calculateJwkThumbprint, exportJWK, generateKeyPair } from "jose";
 
 const { privateKey } = await generateKeyPair("ES256", { extractable: true });
 const jwk = await exportJWK(privateKey);

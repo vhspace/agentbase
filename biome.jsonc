@@ -17,7 +17,6 @@
   },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
   "linter": { "enabled": false },
-  "assist": { "enabled": false },
   "overrides": [
     // Inlined as is into every page, so it stays compact.
     { "includes": ["scripts/fixes/site.css"], "formatter": { "enabled": false } }

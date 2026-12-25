@@ -1,8 +1,8 @@
 import { Service } from "electrodb";
-import { UserEntity } from "./user.js";
-import { KnowledgeEntity } from "./knowledge.js";
 import { JtiCacheEntity } from "./jti.js";
-import { OAuthClientEntity, AuthCodeEntity, RefreshTokenEntity } from "./oauth.js";
+import { KnowledgeEntity } from "./knowledge.js";
+import { AuthCodeEntity, OAuthClientEntity, RefreshTokenEntity } from "./oauth.js";
+import { UserEntity } from "./user.js";
 
 export const AgentbaseService = new Service({
   user: UserEntity,
@@ -13,4 +13,4 @@ export const AgentbaseService = new Service({
   refreshToken: RefreshTokenEntity,
 });
 
-export { UserEntity, KnowledgeEntity, JtiCacheEntity, OAuthClientEntity, AuthCodeEntity, RefreshTokenEntity };
+export { AuthCodeEntity, JtiCacheEntity, KnowledgeEntity, OAuthClientEntity, RefreshTokenEntity, UserEntity };

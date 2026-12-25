@@ -1,11 +1,11 @@
 import type { AppSyncAuthorizerEvent, AppSyncAuthorizerResult } from "aws-lambda";
-import { logger } from "../lib/powertools.js";
-import { UserEntity } from "../lib/entities/user.js";
-import { verifyJwt } from "../lib/auth/keys.js";
-import { checkAndStoreJti } from "../lib/auth/replay.js";
-import { loadServerKeys, isServerIssued, verifyAccessToken } from "../lib/auth/oauth.js";
 import type { JWK } from "jose";
 import { FORWARD_KEY_HEADER } from "../lib/anonymous.js";
+import { verifyJwt } from "../lib/auth/keys.js";
+import { isServerIssued, loadServerKeys, verifyAccessToken } from "../lib/auth/oauth.js";
+import { checkAndStoreJti } from "../lib/auth/replay.js";
+import { UserEntity } from "../lib/entities/user.js";
+import { logger } from "../lib/powertools.js";
 
 // Undefined until the OAuthSigningKey secret is set; then server-issued
 // access tokens are accepted alongside legacy keypair tokens.

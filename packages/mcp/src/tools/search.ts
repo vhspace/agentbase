@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { gql, gqlPublic, type RequestContext } from "../client.js";
 import type { Credential } from "../auth.js";
+import { gql, gqlPublic, type RequestContext } from "../client.js";
 import { log } from "../log.js";
 import { SNIPPET_NOTE, visibleText } from "../storedText.js";
 

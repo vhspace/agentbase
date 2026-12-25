@@ -1,13 +1,13 @@
 import { importJWK, SignJWT } from "jose";
 import { ulid } from "ulidx";
-import { logger } from "../powertools.js";
-import { UserEntity } from "../entities/user.js";
-import { OAuthClientEntity, AuthCodeEntity, RefreshTokenEntity } from "../entities/oauth.js";
-import { loadServerKeys, ACCESS_TOKEN_TTL_SECONDS, type ServerKeys } from "../auth/oauth.js";
 import { LIMITS } from "../anonymous.js";
+import { ACCESS_TOKEN_TTL_SECONDS, loadServerKeys, type ServerKeys } from "../auth/oauth.js";
+import { AuthCodeEntity, OAuthClientEntity, RefreshTokenEntity } from "../entities/oauth.js";
+import { UserEntity } from "../entities/user.js";
+import { logger } from "../powertools.js";
 import { consumeRateLimit } from "../ratelimit.js";
 import { isReservedUsername } from "../users.js";
-import { randomToken, sha256hex, pkceMatches } from "./crypto.js";
+import { pkceMatches, randomToken, sha256hex } from "./crypto.js";
 
 /**
  * Minimal OAuth 2.1 authorization server for the remote MCP endpoint.

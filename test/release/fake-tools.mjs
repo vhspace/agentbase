@@ -1,9 +1,9 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 // Stands in for pnpm, gh and aws while scripts/release.mjs is under test. What
 // each says comes from files in $FAKE; what was deployed is written there.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { basename, join } from "node:path";
 
 const tool = basename(process.argv[1]);

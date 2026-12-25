@@ -1,5 +1,5 @@
-import { generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint, SignJWT } from "jose";
 import type { JWK } from "jose";
+import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
 
 /**
  * How a request to AppSync is authenticated.

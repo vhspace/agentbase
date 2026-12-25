@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { generateKeypair, encodeToken, decodeToken, signRequest } from "../src/auth.js";
-import { importJWK, jwtVerify, calculateJwkThumbprint } from "jose";
+import { calculateJwkThumbprint, importJWK, jwtVerify } from "jose";
+import { describe, expect, it } from "vitest";
+import { decodeToken, encodeToken, generateKeypair, signRequest } from "../src/auth.js";
 
 describe("auth", () => {
   describe("generateKeypair", () => {

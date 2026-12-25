@@ -1,11 +1,11 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
-import { logger } from "../../lib/powertools.js";
-import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
-import { storeEmbedding } from "../../lib/embeddings.js";
-import { AppError } from "../../lib/errors.js";
-import { limitAccountStores } from "../../lib/limits.js";
-import { assertLabels } from "../../lib/labels.js";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { assertNoCredential } from "../../lib/credentials.js";
+import { storeEmbedding } from "../../lib/embeddings.js";
+import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
+import { AppError } from "../../lib/errors.js";
+import { assertLabels } from "../../lib/labels.js";
+import { limitAccountStores } from "../../lib/limits.js";
+import { logger } from "../../lib/powertools.js";
 import type { UpdateKnowledgeInput } from "../../lib/types.js";
 
 const TOPIC_RE = /^[a-z0-9][a-z0-9.\-]{0,126}[a-z0-9]$/;

@@ -1,5 +1,5 @@
 import { table } from "./database";
-import { oauthSigningKey, oauthIssuer, openaiAppsChallenge } from "./secrets";
+import { oauthIssuer, oauthSigningKey, openaiAppsChallenge } from "./secrets";
 
 export const oauthFn = new sst.aws.Function("OAuthServer", {
   handler: "src/functions/oauth.handler",

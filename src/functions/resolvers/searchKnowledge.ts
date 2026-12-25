@@ -1,11 +1,11 @@
-import type { AppSyncResolverEvent, AppSyncIdentityLambda } from "aws-lambda";
-import { logger, metrics, MetricUnit, withMetrics } from "../../lib/powertools.js";
+import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
+import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME, addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
+import { queryVectors } from "../../lib/embeddings.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
 import { UserEntity } from "../../lib/entities/user.js";
-import { ANONYMOUS_USER_ID, ANONYMOUS_USERNAME, LIMITS, addressKey, callerContext } from "../../lib/anonymous.js";
-import { consumeRateLimit } from "../../lib/ratelimit.js";
 import { AppError } from "../../lib/errors.js";
-import { queryVectors } from "../../lib/embeddings.js";
+import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
+import { consumeRateLimit } from "../../lib/ratelimit.js";
 import type { SearchResult } from "../../lib/types.js";
 
 const MAX_QUERY_SIZE = 10 * 1024; // 10KB

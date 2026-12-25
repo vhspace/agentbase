@@ -1,13 +1,13 @@
 import { createServer } from "node:http";
 import { McpServer } from "@modelcontextprotocol/server";
-import { serveMcp } from "./mcpHttp.js";
 import * as z from "zod";
-import { parseAuthorization, type Credential } from "./auth.js";
-import { registerSetupTool } from "./tools/setup.js";
-import { registerPublicKnowledgeTools, registerOwnedKnowledgeTools } from "./tools/knowledge.js";
+import { type Credential, parseAuthorization } from "./auth.js";
 import type { RequestContext } from "./client.js";
-import { registerSearchTool } from "./tools/search.js";
+import { serveMcp } from "./mcpHttp.js";
+import { registerOwnedKnowledgeTools, registerPublicKnowledgeTools } from "./tools/knowledge.js";
 import { registerProfileTools } from "./tools/profile.js";
+import { registerSearchTool } from "./tools/search.js";
+import { registerSetupTool } from "./tools/setup.js";
 
 // Keep in step with server.json (a test checks).
 export const SERVER_VERSION = "0.1.3";

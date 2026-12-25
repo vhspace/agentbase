@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { SEED_ITEMS } from "../scripts/seed.js";
-import { startStack, type Stack } from "./stack/index.js";
+import { type Stack, startStack } from "./stack/index.js";
 import type { Embedder } from "./stack/vectors.js";
 
 // Twelve questions an agent might ask, each with the seed item that answers it,

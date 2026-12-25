@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { readFileSync } from "node:fs";
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
+import { describe, expect, it } from "vitest";
 import { handler } from "../src/handler.js";
 import { AI_CATALOG, SERVER_CARD } from "../src/serverCard.js";
 

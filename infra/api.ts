@@ -1,6 +1,6 @@
 import { table } from "./database";
+import { internalForwardKey, oauthIssuer, oauthSigningKey } from "./secrets";
 import { vectorConfig } from "./vectors";
-import { oauthSigningKey, oauthIssuer, internalForwardKey } from "./secrets";
 
 export const authorizerFn = new sst.aws.Function("Authorizer", {
   handler: "src/functions/authorizer.handler",
