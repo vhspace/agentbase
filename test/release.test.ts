@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,13 +49,14 @@ function commit(message: string) {
   git("push", "-q", "origin", "HEAD:main");
   return git("rev-parse", "HEAD");
 }
+/** Not the Sync kind: that holds up the worker, and Vitest gives up on one that is silent for a minute. */
 function run(...args: string[]) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/release.mjs", ...args, "--watch", "1"], {
-    cwd: repo,
-    env,
-    encoding: "utf8",
+  return new Promise<{ status: number | null; output: string }>((resolve) => {
+    const command = ["scripts/release.mjs", ...args, "--watch", "1"];
+    const child = execFile(process.execPath, command, { cwd: repo, env }, (_error, stdout, stderr) =>
+      resolve({ status: child.exitCode, output: stdout + stderr }),
+    );
   });
-  return { status, output: stdout + stderr };
 }
 
 let first: string;
@@ -89,28 +90,28 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** It stopped for this reason and production is untouched. */
-function expectRefusal(result: ReturnType<typeof run>, reason: string) {
+function expectRefusal(result: Awaited<ReturnType<typeof run>>, reason: string) {
   expect(result.output).toContain(reason);
   expect(result.status).toBe(1);
   expect(deployed()).toBeUndefined();
 }
 
 describe("before a deploy", () => {
-  it("wants a clean, pushed main", () => {
+  it("wants a clean, pushed main", async () => {
     writeFileSync(join(repo, "app.txt"), "edited");
-    expectRefusal(run(), "uncommitted changes");
+    expectRefusal(await run(), "uncommitted changes");
     git("commit", "-qam", "not pushed");
-    expectRefusal(run(), "HEAD isn't origin/main");
+    expectRefusal(await run(), "HEAD isn't origin/main");
   });
 
-  it("wants CI and the local checks to pass", () => {
+  it("wants CI and the local checks to pass", async () => {
     say("ci", '[{"status":"completed","conclusion":"failure"}]');
-    expectRefusal(run(), "CI ended in failure");
+    expectRefusal(await run(), "CI ended in failure");
     say("ci", "[]");
-    expectRefusal(run(), "CI never ran on this commit");
+    expectRefusal(await run(), "CI never ran on this commit");
     say("ci", '[{"status":"completed","conclusion":"success"}]');
     say("check.exit", "1");
-    expectRefusal(run(), "pnpm check failed");
+    expectRefusal(await run(), "pnpm check failed");
   });
 
   it.each([
@@ -119,16 +120,16 @@ describe("before a deploy", () => {
     ["+-", "aws:appsync:GraphQLApi", "AgentbaseApiApi", "replace"],
     ["- ", "aws:cloudfront:Distribution", "McpCdn", "delete"],
     ["+-", "aws:s3:BucketV2", "AgentbaseSiteAssetsBucket", "replace"],
-  ])("never deletes or replaces data or an address: %s %s", (...change) => {
+  ])("never deletes or replaces data or an address: %s %s", async (...change) => {
     say("diff.log", diffLog(change as [string, string, string, string]));
-    expectRefusal(run(), "Not from here");
-    expectRefusal(run("--allow-delete", change[2]), "Not from here");
+    expectRefusal(await run(), "Not from here");
+    expectRefusal(await run("--allow-delete", change[2]), "Not from here");
   });
 
-  it("deletes anything else only when told to", () => {
+  it("deletes anything else only when told to", async () => {
     say("diff.log", diffLog(["- ", "aws:lambda:Permission", "OldPermission", "delete"]));
-    expectRefusal(run(), "--allow-delete OldPermission");
-    expect(run("--allow-delete", "OldPermission").status).toBe(0);
+    expectRefusal(await run(), "--allow-delete OldPermission");
+    expect((await run("--allow-delete", "OldPermission")).status).toBe(0);
     expect(deployed()).toBe(first);
   });
 
@@ -137,13 +138,13 @@ describe("before a deploy", () => {
     ["the log is empty", "diff.log", ""],
     ["the log is cut short", "diff.log", CODE_ONLY.slice(0, CODE_ONLY.indexOf("Resources:"))],
     ["the totals don't match", "diff.log", CODE_ONLY.replace("+-3 to replace", "+-4 to replace")],
-  ])("doesn't trust a diff when %s", (_why, file, text) => {
+  ])("doesn't trust a diff when %s", async (_why, file, text) => {
     say(file, text);
-    expectRefusal(run(), "no telling what a deploy would do");
+    expectRefusal(await run(), "no telling what a deploy would do");
   });
 
-  it("stops there on a dry run", () => {
-    const { status, output } = run("--dry-run");
+  it("stops there on a dry run", async () => {
+    const { status, output } = await run("--dry-run");
     expect(output).toContain("Dry run");
     expect(status).toBe(0);
     expect(deployed()).toBeUndefined();
@@ -167,40 +168,40 @@ describe("after a deploy", () => {
       },
       "smoke.mjs failed",
     ],
-  ])("says how to go back when %s", (_why, breakIt, reason) => {
-    expect(run().status).toBe(0);
+  ])("says how to go back when %s", async (_why, breakIt, reason) => {
+    expect((await run()).status).toBe(0);
     commit("second");
     breakIt();
-    const { status, output } = run();
+    const { status, output } = await run();
     expect(status).toBe(1);
     expect(output).toContain(reason);
     expect(output).toContain(`pnpm rollback ${first.slice(0, 9)}`);
   });
 
-  it("stops when a new alarm fires, but not for one that was already on", () => {
+  it("stops when a new alarm fires, but not for one that was already on", async () => {
     say("alarms", "Old");
-    expect(run().status).toBe(0);
+    expect((await run()).status).toBe(0);
     writeFileSync(
       join(repo, "scripts/smoke.mjs"),
       `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(fake, "alarms"))}, "Old McpServerErrors");`,
     );
     commit("second");
-    const { status, output } = run();
+    const { status, output } = await run();
     expect(status).toBe(1);
     expect(output).toContain("Alarm since the deploy: McpServerErrors");
   });
 });
 
 describe("rollback", () => {
-  it("puts the previous good release back, even after a failed one in between", () => {
-    expect(run().status).toBe(0);
+  it("puts the previous good release back, even after a failed one in between", async () => {
+    expect((await run()).status).toBe(0);
     const second = commit("second");
     say("deploy.log", "error: broken");
-    expect(run().status).toBe(1);
+    expect((await run()).status).toBe(1);
     say("deploy.log", "");
     expect(deployed()).toBe(second);
 
-    const { status, output } = run("rollback");
+    const { status, output } = await run("rollback");
     expect(output).toContain(`Production is back on ${first.slice(0, 9)}`);
     expect(status).toBe(0);
     expect(deployed()).toBe(first);
@@ -208,12 +209,12 @@ describe("rollback", () => {
     expect(git("rev-parse", "HEAD")).toBe(second);
   });
 
-  it("keeps the same guard on data, and only takes commits from main", () => {
+  it("keeps the same guard on data, and only takes commits from main", async () => {
     say("diff.log", diffLog(["+-", "aws:dynamodb:Table", "AgentbaseTableTable", "replace"]));
-    expectRefusal(run("rollback", first), "Not from here");
+    expectRefusal(await run("rollback", first), "Not from here");
     git("checkout", "-qb", "side");
     git("commit", "-q", "--allow-empty", "-m", "side");
-    expectRefusal(run("rollback", git("rev-parse", "HEAD")), "never on main");
-    expectRefusal(run("rollback"), "No earlier release is recorded");
+    expectRefusal(await run("rollback", git("rev-parse", "HEAD")), "never on main");
+    expectRefusal(await run("rollback"), "No earlier release is recorded");
   });
 });

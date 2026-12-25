@@ -60,6 +60,8 @@ function hook(event: string, input: unknown = {}, endpoint = stack.mcpUrl) {
       stderr += d;
     });
     child.on("close", (code) => resolve({ code, stdout, stderr }));
+    // A hook that has nothing to do can be gone before it has read its input.
+    child.stdin.on("error", () => {});
     child.stdin.end(JSON.stringify(input));
   });
 }

@@ -6,4 +6,4 @@ if [ -n "$partly" ]; then
   printf 'Staged, but changed again since. Stage or stash the rest first:\n%s\n' "$partly" >&2
   exit 1
 fi
-exec pnpm exec biome check --staged --error-on-warnings --no-errors-on-unmatched
+exec node_modules/.bin/biome check --staged --error-on-warnings --no-errors-on-unmatched
