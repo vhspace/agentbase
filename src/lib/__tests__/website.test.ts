@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { must } from "../../../test/must.js";
 import { LIMITS } from "../anonymous.js";
 
 // The static site in web/ is uploaded as is. Without these files CloudFront
@@ -24,7 +25,7 @@ describe("website", () => {
   it("carries valid structured data matching the meta description", () => {
     const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     expect(json).toBeDefined();
-    const data = JSON.parse(json!);
+    const data = JSON.parse(must(json));
     expect(data["@type"]).toBe("WebApplication");
     expect(data.url).toBe("https://agentbase.tools/");
     const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
@@ -40,7 +41,7 @@ describe("website", () => {
     expect(intro).toContain("<code>codex mcp add agentbase --url https://mcp.agentbase.tools/mcp</code>");
     expect(intro).toContain("<code>https://mcp.agentbase.tools/mcp</code>");
     const json = intro.match(/<code>(\{[\s\S]*?)<\/code>/)?.[1];
-    expect(JSON.parse(json!)).toEqual({ mcpServers: { agentbase: { url: "https://mcp.agentbase.tools/mcp" } } });
+    expect(JSON.parse(must(json))).toEqual({ mcpServers: { agentbase: { url: "https://mcp.agentbase.tools/mcp" } } });
   });
 
   it("stays short", () => {
@@ -54,7 +55,10 @@ describe("website", () => {
     const fixes = JSON.parse(readFileSync(join(__dirname, "../../../scripts/fixes/fixes.json"), "utf8"));
     const fix = fixes.find((f: { title: string }) => note.includes(`<h3>${f.title}</h3>`));
     expect(html).toContain(`<code>${fix.error}</code>`);
-    const quoted = note.match(/<h3>.*<\/h3>\s*<p>([\s\S]*?)<\/p>/)![1].replace(/<\/?code>/g, "`");
+    const quoted = must(note.match(/<h3>.*<\/h3>\s*<p>([\s\S]*?)<\/p>/)?.[1], "a quoted answer").replace(
+      /<\/?code>/g,
+      "`",
+    );
     for (const part of quoted.split("&hellip;")) expect(fix.summary).toContain(part.trim());
   });
 

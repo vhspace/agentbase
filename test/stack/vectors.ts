@@ -7,6 +7,7 @@ import {
   S3VectorsClient,
 } from "@aws-sdk/client-s3vectors";
 import { mockClient } from "aws-sdk-client-mock";
+import { must } from "../must.js";
 
 type Metadata = Record<string, string>;
 type Filter = { $and: Filter[] } | Record<string, { $eq: string }>;
@@ -23,12 +24,13 @@ export const wordEmbedder: Embedder = {
     for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
       let h = 0;
       for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-      v[h % v.length] += 1;
+      const slot = h % v.length;
+      v[slot] = must(v[slot]) + 1;
     }
     const length = Math.hypot(...v) || 1;
     return v.map((x) => x / length);
   },
-  similarity: (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0),
+  similarity: (a, b) => a.reduce((sum, x, i) => sum + x * must(b[i]), 0),
 };
 
 function matches(filter: Filter | undefined, metadata: Metadata): boolean {

@@ -10,6 +10,7 @@ import {
   parse,
   validate,
 } from "graphql";
+import { must } from "../must.js";
 
 type Handler = (event: never) => Promise<unknown>;
 type Headers = Record<string, string | undefined>;
@@ -39,7 +40,7 @@ export function loadSchema(): GraphQLSchema {
 /** Every operation as [type, field], such as ["Query", "me"]. */
 export function operations(schema: GraphQLSchema) {
   return [schema.getQueryType(), schema.getMutationType()].flatMap((type) =>
-    Object.values(type?.getFields() ?? {}).map((field) => ({ type: type!.name as "Query" | "Mutation", field })),
+    Object.values(type?.getFields() ?? {}).map((field) => ({ type: type?.name as "Query" | "Mutation", field })),
   );
 }
 
@@ -59,7 +60,11 @@ export async function createApi() {
     const { handler } = (await import(`../../src/functions/resolvers/${field.name}.ts`)) as { handler: Handler };
     const parent = schema.getType(type);
     if (!isObjectType(parent)) continue;
-    parent.getFields()[field.name].resolve = (_source, args, context: { headers: Headers; resolverContext: unknown }) =>
+    must(parent.getFields()[field.name]).resolve = (
+      _source,
+      args,
+      context: { headers: Headers; resolverContext: unknown },
+    ) =>
       lambda(handler, {
         arguments: args,
         identity: { resolverContext: context.resolverContext },
@@ -102,7 +107,14 @@ export async function createApi() {
       status: 200,
       body: {
         data: data as Record<string, unknown> | null,
-        ...(errors ? { errors: errors.map((e) => ({ message: e.message, errorType: e.originalError?.name })) } : {}),
+        ...(errors
+          ? {
+              errors: errors.map((e) => ({
+                message: e.message,
+                ...(e.originalError ? { errorType: e.originalError.name } : {}),
+              })),
+            }
+          : {}),
       },
     };
   };

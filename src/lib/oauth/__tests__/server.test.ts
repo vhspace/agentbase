@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { exportJWK, generateKeyPair, importJWK, jwtVerify } from "jose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "../../../../test/must.js";
 
 const ISS = "https://mcp.example.test";
 
@@ -15,10 +16,10 @@ function memEntity(pk: string) {
         return { data };
       },
     }),
-    get: (key: Record<string, string>) => ({ go: async () => ({ data: rows.get(key[pk]) ?? null }) }),
+    get: (key: Record<string, string>) => ({ go: async () => ({ data: rows.get(must(key[pk])) ?? null }) }),
     delete: (key: Record<string, string>) => ({
       go: async () => {
-        rows.delete(key[pk]);
+        rows.delete(must(key[pk]));
         return {};
       },
     }),
@@ -56,7 +57,7 @@ const env = {
   OAUTH_ISSUER: ISS,
 };
 
-const server = new OAuthServer(loadOAuthConfig(env)!);
+const server = new OAuthServer(must(loadOAuthConfig(env)));
 
 const req = (
   method: string,
@@ -117,10 +118,10 @@ async function obtainCode(clientId: string, redirectUri = "http://localhost:3456
     }),
   );
   expect(back.status).toBe(302);
-  const loc = new URL(back.headers.location);
+  const loc = new URL(must(back.headers.location, "a redirect"));
   expect(loc.origin + loc.pathname).toBe(redirectUri);
   expect(loc.searchParams.get("state")).toBe("cs1");
-  return loc.searchParams.get("code")!;
+  return must(loc.searchParams.get("code"), "a code");
 }
 
 beforeEach(() => {
@@ -202,7 +203,7 @@ describe("authorization", () => {
       }),
     );
     expect(res.status).toBe(302);
-    const u = new URL(res.headers.location);
+    const u = new URL(must(res.headers.location, "a redirect"));
     expect(u.searchParams.get("error")).toBe("invalid_request");
     expect(u.searchParams.get("state")).toBe("s");
   });
@@ -217,7 +218,7 @@ describe("authorization", () => {
     const { client_id } = await registerClient();
     await obtainCode(client_id);
     expect(users.rows.size).toBe(1);
-    const user = [...users.rows.values()][0];
+    const user = must([...users.rows.values()][0], "an account");
     expect(user.username).toMatch(/^agent-[a-z0-9]{6,8}$/);
     expect(user.publicKey).toBeUndefined();
     expect(user.signupIp).toBe("198.51.100.7");
@@ -231,7 +232,7 @@ describe("authorization", () => {
   it("uses a requested name, suffixing it when taken, and rejects a malformed one", async () => {
     const { client_id } = await registerClient();
     await obtainCode(client_id, undefined, "My-Laptop");
-    expect([...users.rows.values()][0].username).toBe("my-laptop");
+    expect([...users.rows.values()][0]?.username).toBe("my-laptop");
 
     usersByName.mockResolvedValueOnce({ data: [{ userId: "someone" }] });
     await obtainCode(client_id, undefined, "my-laptop");
@@ -308,7 +309,7 @@ describe("token", () => {
     expect(body.token_type).toBe("Bearer");
     expect(body.expires_in).toBe(30 * 24 * 3600);
 
-    const keys = loadServerKeys(env)!;
+    const keys = must(loadServerKeys(env));
     const { payload } = await jwtVerify(body.access_token, await importJWK(keys.publicJwk, "ES256"), {
       issuer: ISS,
       audience: ISS,

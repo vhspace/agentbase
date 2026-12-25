@@ -1,5 +1,6 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { firstText } from "./text.js";
 
 const gqlPublic = vi.fn();
 vi.mock("../src/client.js", () => ({
@@ -21,7 +22,7 @@ async function connect(ctx?: Parameters<typeof createMcpServer>[1]) {
 async function search(args: Record<string, unknown>): Promise<string> {
   const client = await connect();
   const res = await client.callTool({ name: "agentbase_search", arguments: args });
-  return (res.content as Array<{ text: string }>)[0].text;
+  return firstText(res);
 }
 
 describe("server guidance for agents", () => {
@@ -82,7 +83,7 @@ describe("server guidance for agents", () => {
       name: "agentbase_search",
       arguments: { query: "sourdough hydration" },
     });
-    const text = (res.content as Array<{ text: string }>)[0].text;
+    const text = firstText(res);
     expect(text).toMatch(/^No relevant matches \(best score 0\.21/);
     expect(text).toContain("agentbase_store_knowledge");
   });
@@ -226,7 +227,7 @@ describe("server guidance for agents", () => {
       name: "agentbase_search",
       arguments: { query: "zero downtime deploys" },
     });
-    const text = (res.content as Array<{ text: string }>)[0].text;
+    const text = firstText(res);
     expect(text).toMatch(/^Found 1 result\(s\), best score 0\.76/);
   });
 });
@@ -241,7 +242,7 @@ describe("agentbase_setup", () => {
       name: "agentbase_setup",
       arguments: { username: "tester" },
     });
-    const text = (res.content as Array<{ text: string }>)[0].text;
+    const text = firstText(res);
     expect(text).toMatch(/claude plugin install agentbase@agentbase --config api_token=\S+/);
     expect(text).toContain("claude mcp add --scope user");
   });
@@ -264,7 +265,7 @@ describe("agentbase_setup", () => {
       arguments: { username: "tester" },
     });
     expect(res.isError).toBe(true);
-    const text = (res.content as Array<{ text: string }>)[0].text;
+    const text = firstText(res);
     expect(text).toMatch(/^Registration failed: Username already taken \("tester"\)/);
     expect(text).toContain("cannot be reissued");
     expect(text).toContain("different username");
@@ -278,7 +279,7 @@ describe("agentbase_setup", () => {
       name: "agentbase_setup",
       arguments: { username: "tester" },
     });
-    const text = (res.content as Array<{ text: string }>)[0].text;
+    const text = firstText(res);
     expect(text).toBe("Registration failed: Too many new accounts right now; try again in 60s.");
   });
 });

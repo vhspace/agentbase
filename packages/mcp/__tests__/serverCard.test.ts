@@ -3,6 +3,7 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { describe, expect, it } from "vitest";
 import { handler } from "../src/handler.js";
 import { AI_CATALOG, SERVER_CARD } from "../src/serverCard.js";
+import { parsedBody } from "./text.js";
 
 function get(path: string, headers: Record<string, string> = {}, method = "GET"): APIGatewayProxyEventV2 {
   return {
@@ -45,14 +46,14 @@ describe("server card", () => {
     expect(res.headers?.["content-type"]).toBe("application/mcp-server-card+json");
     expect(res.headers?.["access-control-allow-origin"]).toBe("*");
     expect(res.headers?.["cache-control"]).toBe("public, max-age=3600");
-    expect(JSON.parse(res.body!)).toEqual(SERVER_CARD);
+    expect(parsedBody(res)).toEqual(SERVER_CARD);
   });
 
   it("answers the .well-known paths crawlers ask for", async () => {
     for (const path of ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card"]) {
       const res = await handler(get(path));
       expect(res.statusCode, path).toBe(200);
-      expect(JSON.parse(res.body!).name, path).toBe(SERVER_CARD.name);
+      expect(parsedBody(res).name, path).toBe(SERVER_CARD.name);
     }
   });
 
@@ -82,7 +83,7 @@ describe("AI catalog", () => {
     const res = await handler(get("/.well-known/ai-catalog.json"));
     expect(res.statusCode).toBe(200);
     expect(res.headers?.["content-type"]).toBe("application/ai-catalog+json");
-    const body = JSON.parse(res.body!);
+    const body = parsedBody(res);
     expect(body).toEqual(AI_CATALOG);
     expect(body.entries[0]).toMatchObject({
       type: "application/mcp-server-card+json",

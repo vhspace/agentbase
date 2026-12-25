@@ -12,7 +12,7 @@ describe("fix pages", () => {
   // web/ is uploaded as is, so the generated pages are committed. They have to
   // match what the script makes from fixes.json, or a rerun would change them.
   it("are up to date with fixes.json", () => {
-    const llmsBefore = read("web/llms.txt").split("\n## Fixes\n")[0] + "\n";
+    const llmsBefore = `${read("web/llms.txt").split("\n## Fixes\n")[0]}\n`;
     const files: Map<string, string> = pages.buildFiles(fixes, llmsBefore);
     for (const [path, content] of files) expect(read(path), path).toBe(content);
     const onDisk = (readdirSync(join(root, "web/fixes"), { recursive: true }) as string[])

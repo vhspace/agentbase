@@ -118,7 +118,12 @@ describe("registerUser", () => {
     await handler(
       makeEvent({ username: "test-agent", publicKey: { ...publicJwk, d: "private-part", note: "x" } as JsonWebKey }),
     );
-    expect(mockCreate.mock.calls[0][0].publicKey).toEqual({ kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y });
+    expect(mockCreate.mock.calls[0]?.[0].publicKey).toEqual({
+      kty: "EC",
+      crv: "P-256",
+      x: publicJwk.x,
+      y: publicJwk.y,
+    });
   });
 
   it("refuses profile text over 4KB", async () => {

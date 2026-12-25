@@ -43,6 +43,6 @@ describe("queryVectors", () => {
 
     const results = await queryVectors("q", {}, 1);
 
-    expect(results[0].score).toBe(0);
+    expect(results[0]?.score).toBe(0);
   });
 });

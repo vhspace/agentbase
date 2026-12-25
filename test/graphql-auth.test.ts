@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { type GraphQLNamedType, getNamedType, isObjectType } from "graphql";
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, importJWK, type JWK, SignJWT } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { must } from "./must.js";
 import { loadSchema, operations } from "./stack/appsync.js";
 import { type Stack, startStack } from "./stack/index.js";
 
@@ -141,7 +142,7 @@ async function target(on: Rule["on"]): Promise<string> {
   if (on === "an anonymous item") {
     const args = { topic: "x.y", content: `walrus umbrella ${++unique}` };
     const { text } = await stack.call("agentbase_store_knowledge", args, { ip: "203.0.113.201" });
-    return text.split(" ")[3];
+    return must(text.split(" ")[3], "an id");
   }
   const visibility = on === "a private item" ? "private" : "public";
   const content = JSON.stringify(`${visibility === "private" ? PRIVATE_TEXT : "walrus umbrella"} ${++unique}`);
@@ -150,7 +151,7 @@ async function target(on: Rule["on"]): Promise<string> {
     { input: { topic: "x.y", contentType: "text/plain", content, visibility } },
     await sign("owner"),
   );
-  return (body.data!.createKnowledge as { knowledgeId: string }).knowledgeId;
+  return (must(body.data).createKnowledge as { knowledgeId: string }).knowledgeId;
 }
 
 beforeAll(async () => {
@@ -215,7 +216,7 @@ describe.each(all)("$name", (operation) => {
     const { body } = await stack.graphql(documentFor(operation), rule.args(id), await authorization(caller));
     if (may) {
       expect(body.errors).toBeUndefined();
-      expect(body.data![operation.field.name]).toBeTruthy();
+      expect(must(body.data)[operation.field.name]).toBeTruthy();
     } else {
       expect(body.errors?.length).toBeGreaterThan(0);
       expect(body.data?.[operation.field.name] ?? null).toBeNull();

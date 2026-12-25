@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type RequestListener } from "node:h
 import type { AddressInfo } from "node:net";
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { exportJWK, generateKeyPair } from "jose";
+import { must } from "../must.js";
 import { createApi, type GraphQLAnswer } from "./appsync.js";
 import { startTable } from "./table.js";
 import { type Embedder, mockVectors, wordEmbedder } from "./vectors.js";
@@ -41,17 +42,32 @@ export interface Stack {
 }
 
 export interface RpcOptions {
-  token?: string;
+  token?: string | undefined;
   /** The address CloudFront sees. */
   ip?: string;
   headers?: Record<string, string>;
   url?: string;
 }
 
+/** The parts of a JSON-RPC answer that tests look at. */
+export interface RpcBody {
+  result?: {
+    content?: Array<{ text: string }>;
+    isError?: boolean;
+    protocolVersion?: string;
+    supportedVersions?: string[];
+    serverInfo?: { name: string };
+    tools?: Array<{ name: string }>;
+    resources?: Array<{ uri: string }>;
+    contents?: Array<{ text: string }>;
+  };
+  error?: { code: number; message: string };
+}
+
 export interface RpcAnswer {
   status: number;
   headers: Headers;
-  body: any;
+  body: RpcBody;
 }
 
 const VIEWER = "x-test-viewer";
@@ -104,7 +120,7 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
   const functionUrl =
     (edge: boolean): RequestListener =>
     async (req, res) => {
-      const url = new URL(req.url!, "http://localhost");
+      const url = new URL(must(req.url), "http://localhost");
       const { [VIEWER]: viewer = "192.0.2.1", ...sent } = req.headers as Record<string, string>;
       const path = url.pathname;
       const isMcp = path === "/.well-known/ai-catalog.json" || path.startsWith("/.well-known/mcp/");
@@ -159,7 +175,7 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
       } catch {
         /* empty or not JSON */
       }
-      return { status: res.status, headers: res.headers, body: parsed };
+      return { status: res.status, headers: res.headers, body: parsed as RpcBody };
     },
     async call(name, args = {}, options) {
       const { body } = await stack.rpc(
@@ -168,7 +184,9 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
       );
       if (!body.result) throw new Error(`${name}: ${JSON.stringify(body)}`);
       return {
-        text: body.result.content.map((c: { text: string }) => c.text).join("\n"),
+        text: must(body.result.content)
+          .map((c) => c.text)
+          .join("\n"),
         isError: body.result.isError === true,
       };
     },
@@ -181,7 +199,7 @@ export async function startStack({ embedder = wordEmbedder }: { embedder?: Embed
         { ip: `203.0.113.${accounts++ % 250}` },
       );
       if (isError) throw new Error(text);
-      return text.match(/Authorization": "Bearer ([^"]+)"/)![1];
+      return must(text.match(/Authorization": "Bearer ([^"]+)"/)?.[1], "a token");
     },
     rows: table.rows,
     putRow: table.put,

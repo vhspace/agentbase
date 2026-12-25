@@ -3,6 +3,7 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
 import { handler } from "../src/handler.js";
 import { SERVER_VERSION } from "../src/index.js";
+import { parsedBody } from "./text.js";
 
 function event(
   method: string,
@@ -49,7 +50,7 @@ describe("handler", () => {
       }),
     );
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body!).result).toEqual({});
+    expect(parsedBody(res).result).toEqual({});
   });
 });
 
@@ -171,8 +172,8 @@ describe("authentication is optional", () => {
     params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } },
   };
   const list = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
-  const names = (res: { body?: string }) =>
-    JSON.parse(res.body!)
+  const names = (res: Parameters<typeof parsedBody>[0]) =>
+    parsedBody(res)
       .result.tools.map((t: { name: string }) => t.name)
       .sort();
 
@@ -182,7 +183,7 @@ describe("authentication is optional", () => {
     );
     expect(res.statusCode).toBe(200);
     expect(res.headers?.["www-authenticate"]).toBeUndefined();
-    expect(JSON.parse(res.body!).result.serverInfo.name).toBe("agentbase");
+    expect(parsedBody(res).result.serverInfo.name).toBe("agentbase");
   });
 
   it("anonymous connections can search, store, get, set up and introspect", async () => {
@@ -257,7 +258,7 @@ describe("protocol versions", () => {
       { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
     );
     expect(res.statusCode).toBe(200);
-    const result = JSON.parse(res.body!).result;
+    const result = parsedBody(res).result;
     expect(result.supportedVersions).toContain("2026-07-28");
     expect(result.instructions).toContain("agentbase_search");
   });
@@ -278,7 +279,7 @@ describe("protocol versions", () => {
     });
     for (const res of [discover, initialize]) {
       expect(res.statusCode).toBe(200);
-      const { capabilities } = JSON.parse(res.body!).result;
+      const { capabilities } = parsedBody(res).result;
       expect(capabilities.tools).toBeDefined();
       expect(capabilities.resources).toBeDefined();
       expect(capabilities.tools.listChanged).not.toBe(true);
@@ -293,7 +294,7 @@ describe("protocol versions", () => {
       { "mcp-protocol-version": "2026-07-28", "mcp-method": "subscriptions/listen" },
     );
     expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body!);
+    const body = parsedBody(res);
     expect(body.id).toBe(7);
     expect(body.error.code).toBe(-32601);
   });
@@ -305,7 +306,7 @@ describe("protocol versions", () => {
       { ...headers, "mcp-method": "tools/list" },
     );
     expect(list.statusCode).toBe(200);
-    const names = JSON.parse(list.body!).result.tools.map((t: { name: string }) => t.name);
+    const names = parsedBody(list).result.tools.map((t: { name: string }) => t.name);
     expect(names).toContain("agentbase_search");
     expect(names).not.toContain("agentbase_me");
 
@@ -319,7 +320,7 @@ describe("protocol versions", () => {
       { ...headers, "mcp-method": "tools/call", "mcp-name": "agentbase_introspect" },
     );
     expect(call.statusCode).toBe(200);
-    expect(JSON.parse(call.body!).result.content[0].text).toContain("type Query");
+    expect(parsedBody(call).result.content[0].text).toContain("type Query");
   });
 
   it("still negotiates older clients through initialize and reports the published version", async () => {
@@ -331,7 +332,7 @@ describe("protocol versions", () => {
         params: { protocolVersion, capabilities: {}, clientInfo: { name: "old", version: "0" } },
       });
       expect(res.statusCode, protocolVersion).toBe(200);
-      const result = JSON.parse(res.body!).result;
+      const result = parsedBody(res).result;
       expect(result.protocolVersion).toBe(protocolVersion);
       expect(result.serverInfo.version).toBe(SERVER_VERSION);
     }

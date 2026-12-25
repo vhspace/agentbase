@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { must } from "./must.js";
 import { type Stack, startStack } from "./stack/index.js";
 
 // Two promises: a private item reaches its owner and nobody else, and an
@@ -23,7 +24,7 @@ const store = async (args: Record<string, unknown>, token?: string) => {
     { token, ip: `203.0.113.${run}` },
   );
   if (isError) throw new Error(text);
-  return text.split(" ")[3];
+  return must(text.split(" ")[3], "an id");
 };
 const everyoneElse = (): Array<[string, string | undefined]> => [
   ["anonymous", undefined],
@@ -69,7 +70,7 @@ describe("a private item", () => {
   });
 
   it("stays hidden when the search index is out of date", async () => {
-    stack.vectors.items.get(id)!.metadata.visibility = "public";
+    must(stack.vectors.items.get(id)).metadata.visibility = "public";
     await expectHidden();
   });
 
@@ -105,10 +106,10 @@ describe("an anonymous item", () => {
         method: "tools/call",
         params: { name, arguments: { id, ...args } },
       });
-      expect(body.error.message).toContain("not found");
+      expect(body.error?.message).toContain("not found");
     }
     const viaApi = await stack.graphql("mutation($id: ID!) { deleteKnowledge(id: $id) }", { id }, "Bearer anonymous");
-    expect(viaApi.body.errors?.[0].message).toBe("Not authenticated");
+    expect(viaApi.body.errors?.[0]?.message).toBe("Not authenticated");
     expect(await row()).toEqual(before);
   });
 

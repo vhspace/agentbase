@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { SEED_ITEMS } from "../scripts/seed.js";
+import { must } from "./must.js";
 import { type Stack, startStack } from "./stack/index.js";
 import type { Embedder } from "./stack/vectors.js";
 
@@ -24,7 +25,8 @@ const recording: Embedder = {
       `The text sent to the embedding model changed, so the recorded scores no longer apply: ${text.slice(0, 80)}`,
     );
   },
-  similarity: ([question], [item]) => recorded[question].scores[titles[item]],
+  similarity: ([question], [item]) =>
+    must(recorded[must(question)]?.scores[must(titles[must(item)])], "a recorded score"),
 };
 
 let stack: Stack;
@@ -50,7 +52,7 @@ it("puts the right item where it was", async () => {
       { query: question },
       "Bearer anonymous",
     );
-    const hits = body.data!.searchKnowledge as Array<{ snippet: string }>;
+    const hits = must(body.data).searchKnowledge as Array<{ snippet: string }>;
     const place = hits.findIndex((h) => h.snippet.includes(JSON.stringify(expected))) + 1;
     const { text } = await stack.call("agentbase_search", { query: question });
     table.push(`#${place} ${text.includes(expected) ? "shown" : "left out"}: ${question}`);

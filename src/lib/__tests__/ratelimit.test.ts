@@ -29,7 +29,7 @@ describe("consumeRateLimit", () => {
     send.mockResolvedValue({ Attributes: { count: 1 } });
     const now = 1_700_000_000_000;
     await consumeRateLimit("k", 10, 3600, now);
-    const input = send.mock.calls[0][0].input;
+    const input = send.mock.calls[0]?.[0].input;
     const bucket = Math.floor(now / 1000 / 3600);
     expect(input.TableName).toBe("test-table");
     expect(input.Key).toEqual({ pk: `ratelimit#k#${bucket}`, sk: "ratelimit" });

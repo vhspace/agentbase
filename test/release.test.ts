@@ -135,7 +135,7 @@ describe("before a deploy", () => {
   it.each([
     ["it failed", "diff.exit", "1"],
     ["the log is empty", "diff.log", ""],
-    ["the log is cut short", "diff.log", CODE_ONLY.split("Resources:")[0]],
+    ["the log is cut short", "diff.log", CODE_ONLY.slice(0, CODE_ONLY.indexOf("Resources:"))],
     ["the totals don't match", "diff.log", CODE_ONLY.replace("+-3 to replace", "+-4 to replace")],
   ])("doesn't trust a diff when %s", (_why, file, text) => {
     say(file, text);

@@ -53,7 +53,7 @@ const event = <T>(args: T, userId?: string) =>
     request: { headers: {} },
   }) as unknown as AppSyncResolverEvent<T>;
 
-const find = (topic?: string) => search(event({ query: "deploy", topic }));
+const find = (topic?: string) => search(event({ query: "deploy", ...(topic ? { topic } : {}) }));
 const change = (input: Record<string, unknown>) => update(event({ id: "k1", input }, "u1") as never);
 
 describe("search after an item changes", () => {

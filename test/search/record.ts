@@ -9,6 +9,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { SEED_ITEMS } from "../../scripts/seed.ts";
+import { must } from "../must.js";
 
 // Worded the way an agent with the problem would put it, not like the title.
 const QUESTIONS: Record<string, string> = {
@@ -28,9 +29,12 @@ const QUESTIONS: Record<string, string> = {
 
 const endpoint =
   process.argv[2] ??
-  readFileSync(new URL("../../packages/mcp/src/client.ts", import.meta.url), "utf8").match(
-    /"(https:[^"]+\/graphql)"/,
-  )![1];
+  must(
+    readFileSync(new URL("../../packages/mcp/src/client.ts", import.meta.url), "utf8").match(
+      /"(https:[^"]+\/graphql)"/,
+    )?.[1],
+    "the endpoint",
+  );
 const titles = new Set(SEED_ITEMS.map((i) => i.content.title as string));
 const recorded = [];
 for (const [question, expected] of Object.entries(QUESTIONS)) {

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { buildSchema, lexicographicSortSchema, printSchema } from "graphql";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { must } from "./must.js";
 import { type Stack, startStack } from "./stack/index.js";
 
 // What MCP clients rely on, checked over HTTP against the whole service.
@@ -48,7 +49,7 @@ describe("tool list", () => {
   // Directories and clients keep copies of these. To change one on purpose:
   // `pnpm test -u`, bump the version in server.json, and update the listings.
   it("matches test/contract/tools.json", async () => {
-    const list = async (bearer?: string) => (await send("2025-06-18", "tools/list", {}, bearer)).body.result.tools;
+    const list = async (bearer?: string) => (await send("2025-06-18", "tools/list", {}, bearer)).body.result?.tools;
     const tools = { anonymous: await list(), account: await list(token) };
     await expect(`${JSON.stringify(tools, null, 2)}\n`).toMatchFileSnapshot("./contract/tools.json");
   });
@@ -57,7 +58,7 @@ describe("tool list", () => {
     const { status, body } = await send(version, "tools/list");
     const { body: reference } = await send("2025-06-18", "tools/list");
     expect(status).toBe(200);
-    expect(body.result.tools).toEqual(reference.result.tools);
+    expect(must(body.result).tools).toEqual(reference.result?.tools);
   });
 });
 
@@ -65,8 +66,8 @@ describe("protocol versions", () => {
   it.each(LEGACY)("%s: connects", async (version) => {
     const hello = await initialize(version);
     expect(hello.status).toBe(200);
-    expect(hello.body.result.protocolVersion).toBe(version);
-    expect(hello.body.result.serverInfo.name).toBe("agentbase");
+    expect(must(hello.body.result).protocolVersion).toBe(version);
+    expect(must(hello.body.result).serverInfo?.name).toBe("agentbase");
 
     const ready = await stack.rpc(
       { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -74,26 +75,26 @@ describe("protocol versions", () => {
     );
     expect(ready.status).toBe(202);
     expect((await send(version, "ping")).body.result).toEqual({});
-    expect((await send(version, "prompts/list")).body.error.code).toBe(-32601);
+    expect((await send(version, "prompts/list")).body.error?.code).toBe(-32601);
   });
 
   it(`${MODERN}: discovers without initialize`, async () => {
     const { status, body } = await send(MODERN, "server/discover");
     expect(status).toBe(200);
-    expect(body.result.supportedVersions).toContain(MODERN);
+    expect(must(body.result).supportedVersions).toContain(MODERN);
   });
 
   it.each([...LEGACY, MODERN])("%s: calls a tool and reads the resources", async (version) => {
     const search = await send(version, "tools/call", { name: "agentbase_search", arguments: { query: "anything" } });
     expect(search.status).toBe(200);
-    expect(search.body.result.content[0].text).toMatch(/^No relevant matches/);
+    expect(must(search.body.result).content?.[0]?.text).toMatch(/^No relevant matches/);
 
     const { body } = await send(version, "resources/list");
-    const uris = body.result.resources.map((r: { uri: string }) => r.uri);
+    const uris = must(body.result?.resources).map((r) => r.uri);
     expect(uris).toEqual(["agentbase://schema", "agentbase://docs"]);
     for (const uri of uris) {
       const read = await send(version, "resources/read", { uri });
-      expect(read.body.result.contents[0].text.length).toBeGreaterThan(100);
+      expect(must(read.body.result).contents?.[0]?.text.length).toBeGreaterThan(100);
     }
   });
 
@@ -101,7 +102,7 @@ describe("protocol versions", () => {
     for (const version of ["1999-01-01", "2026-03-26"]) {
       const { status, body } = await initialize(version);
       expect(status).toBe(200);
-      expect(LEGACY).toContain(body.result.protocolVersion);
+      expect(LEGACY).toContain(must(body.result).protocolVersion);
     }
   });
 
@@ -221,7 +222,7 @@ describe("tools", () => {
         { limit: 2, ...(nextToken ? { nextToken } : {}) },
         { token: pager },
       );
-      seen.push(...[...text.matchAll(/"knowledgeId": "(\w+)"/g)].map((m) => m[1]));
+      seen.push(...[...text.matchAll(/"knowledgeId": "(\w+)"/g)].map((m) => must(m[1])));
       nextToken = text.match(/nextToken: "([^"]+)"/)?.[1];
     } while (nextToken);
     expect(new Set(seen).size).toBe(5);
@@ -254,7 +255,7 @@ describe("tools", () => {
         username: "oauth-agent",
       }),
     );
-    const code = new URL(connected.headers.get("location")!).searchParams.get("code")!;
+    const code = must(new URL(must(connected.headers.get("location"))).searchParams.get("code"));
     const issued = await post(
       "/token",
       new URLSearchParams({ grant_type: "authorization_code", client_id, code, code_verifier: verifier, redirect_uri }),
@@ -277,7 +278,7 @@ describe("malformed input", () => {
   ])("answers %s with a JSON-RPC error", async (_name, body, code) => {
     const res = await stack.rpc(body);
     expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe(code);
+    expect(res.body.error?.code).toBe(code);
   });
 
   it.each([
@@ -300,8 +301,8 @@ describe("malformed input", () => {
   });
 
   it("refuses unknown tools, unknown methods, GET and other content types", async () => {
-    expect((await send("2025-06-18", "tools/call", { name: "nope", arguments: {} })).body.error.code).toBe(-32602);
-    expect((await send("2025-06-18", "no/such")).body.error.code).toBe(-32601);
+    expect((await send("2025-06-18", "tools/call", { name: "nope", arguments: {} })).body.error?.code).toBe(-32602);
+    expect((await send("2025-06-18", "no/such")).body.error?.code).toBe(-32601);
     expect((await fetch(stack.mcpUrl)).status).toBe(405);
     expect((await stack.rpc("{}", { headers: { "content-type": "text/plain" } })).status).toBe(415);
   });

@@ -4,6 +4,7 @@ import { CreateTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 // @ts-expect-error ships no types
 import dynalite from "dynalite";
+import { must } from "../must.js";
 
 interface TableArgs {
   fields: Record<string, "string" | "number" | "binary">;
@@ -28,7 +29,7 @@ async function tableArgs(): Promise<TableArgs> {
   // The name is built at run time so type checks don't pull in infra/, which
   // needs SST's generated types.
   await import(/* @vite-ignore */ new URL("../../infra/database.ts", import.meta.url).href);
-  return args!;
+  return must(args, "a table in infra/database.ts");
 }
 
 const keySchema = (k: { hashKey: string; rangeKey?: string }) => [

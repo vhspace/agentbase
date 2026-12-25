@@ -1,5 +1,6 @@
-import { calculateJwkThumbprint, importJWK, jwtVerify } from "jose";
+import { importJWK, jwtVerify } from "jose";
 import { describe, expect, it } from "vitest";
+import { must } from "../../../test/must.js";
 import { decodeToken, encodeToken, generateKeypair, signRequest } from "../src/auth.js";
 
 describe("auth", () => {
@@ -73,7 +74,7 @@ describe("auth", () => {
       const key = await importJWK(publicKey, "ES256");
       const { payload } = await jwtVerify(jwt, key);
 
-      const diff = payload.exp! - payload.iat!;
+      const diff = must(payload.exp) - must(payload.iat);
       expect(diff).toBe(30);
     });
 

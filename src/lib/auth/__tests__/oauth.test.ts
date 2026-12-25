@@ -1,5 +1,6 @@
 import { exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
+import { must } from "../../../../test/must.js";
 import { isServerIssued, loadServerKeys, verifyAccessToken } from "../oauth.js";
 
 const ISS = "https://mcp.example.test";
@@ -29,7 +30,7 @@ describe("loadServerKeys", () => {
   });
 
   it("derives the public key by dropping d", async () => {
-    const keys = loadServerKeys(await serverKeyEnv())!;
+    const keys = must(loadServerKeys(await serverKeyEnv()));
     expect(keys.kid).toBe("k1");
     expect(keys.issuer).toBe(ISS);
     expect(keys.privateJwk.d).toBeDefined();
@@ -39,7 +40,7 @@ describe("loadServerKeys", () => {
 
 describe("verifyAccessToken", () => {
   it("accepts a token signed by the server key and returns the user id", async () => {
-    const keys = loadServerKeys(await serverKeyEnv())!;
+    const keys = must(loadServerKeys(await serverKeyEnv()));
     const t = await new SignJWT({ client_id: "c1", scope: "knowledge" })
       .setProtectedHeader({ alg: "ES256", kid: "k1" })
       .setSubject("01USER")
@@ -57,8 +58,8 @@ describe("verifyAccessToken", () => {
   });
 
   it("rejects tokens from another issuer, another key, or expired", async () => {
-    const keys = loadServerKeys(await serverKeyEnv())!;
-    const other = loadServerKeys(await serverKeyEnv())!;
+    const keys = must(loadServerKeys(await serverKeyEnv()));
+    const other = must(loadServerKeys(await serverKeyEnv()));
     const sign = async (k: typeof keys, iss: string, exp: string) =>
       new SignJWT({})
         .setProtectedHeader({ alg: "ES256" })
