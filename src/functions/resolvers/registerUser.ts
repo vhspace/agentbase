@@ -4,7 +4,7 @@ import { addressKey, callerContext, LIMITS } from "../../lib/anonymous.js";
 import { computeFingerprint, validatePublicKey } from "../../lib/auth/keys.js";
 import { defined } from "../../lib/defined.js";
 import { UserEntity } from "../../lib/entities/user.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError, withClientInput } from "../../lib/errors.js";
 import { logger, MetricUnit, metrics, withMetrics } from "../../lib/powertools.js";
 import { consumeRateLimit } from "../../lib/ratelimit.js";
 import type { RegisterUserInput } from "../../lib/types.js";
@@ -96,7 +96,7 @@ async function resolve(event: AppSyncResolverEvent<{ input: RegisterUserInput }>
     updatedAt: now,
   };
 
-  await UserEntity.create(defined(user)).go();
+  await withClientInput(() => UserEntity.create(defined(user)).go());
 
   metrics.addMetric("UserSignup", MetricUnit.Count, 1);
   if (signupCountry) metrics.addMetadata("country", signupCountry);

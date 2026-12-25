@@ -1,15 +1,5 @@
 type Visibility = "public" | "private";
 
-export type ErrorCode =
-  | "AUTH_FAILED"
-  | "REPLAY_DETECTED"
-  | "NOT_FOUND"
-  | "FORBIDDEN"
-  | "VALIDATION_ERROR"
-  | "PAYLOAD_TOO_LARGE"
-  | "RATE_LIMITED"
-  | "SERVICE_UNAVAILABLE";
-
 export interface RegisterUserInput {
   username: string;
   publicKey: JsonWebKey;

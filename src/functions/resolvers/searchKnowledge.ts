@@ -35,10 +35,10 @@ async function resolve(event: AppSyncResolverEvent<SearchArgs>): Promise<SearchR
   const limit = Math.min(Math.max(rawLimit ?? 10, 1), 100);
 
   if (!query || query.trim().length === 0) {
-    throw new Error("Query cannot be empty");
+    throw new AppError("VALIDATION_ERROR", "Query cannot be empty");
   }
   if (Buffer.byteLength(query, "utf8") > MAX_QUERY_SIZE) {
-    throw new Error("Query exceeds 10KB limit");
+    throw new AppError("PAYLOAD_TOO_LARGE", "Query exceeds 10KB limit");
   }
 
   // Every search costs an embedding call. Limit per account, else per

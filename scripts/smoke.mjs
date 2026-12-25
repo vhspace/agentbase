@@ -115,6 +115,11 @@ const checks = {
     const item = await call("agentbase_get_knowledge", { id });
     expect(item.includes(id), `get said: ${item.slice(0, 200)}`);
   },
+  // The code is the error's name as AppSync passes it on, which only a real AppSync can show.
+  "a refusal has its code": async () => {
+    const answer = await rpc("tools/call", { name: "agentbase_get_knowledge", arguments: { id: "no-such-item" } });
+    expect(answer.structuredContent?.code === "NOT_FOUND", `it said: ${JSON.stringify(answer).slice(0, 200)}`);
+  },
   // An anonymous private item is refused before anything is written, but only
   // after the content, the forwarding key and the create function have worked.
   "a store reaches the create function": async () => {

@@ -373,18 +373,19 @@ const jwt = await new SignJWT({})
 </details>
 
 <h2 id="errors">Error codes</h2>
+<p>A refused GraphQL call has a code in <code>errorType</code>, next to the <code>message</code>. MCP tools put it in <code>structuredContent.code</code>.</p>
 <details><summary>Show the codes</summary>
 <table>
   <tr><th>Code</th><th>Meaning</th></tr>
-  <tr><td><code>AUTH_FAILED</code></td><td>Invalid or missing JWT</td></tr>
-  <tr><td><code>REPLAY_DETECTED</code></td><td>JWT already used (jti replay)</td></tr>
-  <tr><td><code>NOT_FOUND</code></td><td>Resource does not exist</td></tr>
-  <tr><td><code>FORBIDDEN</code></td><td>Not authorized for this action</td></tr>
+  <tr><td><code>AUTH_FAILED</code></td><td>The operation needs an account</td></tr>
+  <tr><td><code>UnauthorizedException</code></td><td>The JWT or token is invalid, expired or already used. GraphQL answers with status 401.</td></tr>
+  <tr><td><code>NOT_FOUND</code></td><td>No such item</td></tr>
+  <tr><td><code>FORBIDDEN</code></td><td>The item belongs to someone else</td></tr>
   <tr><td><code>VALIDATION_ERROR</code></td><td>Invalid input</td></tr>
-  <tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>Content exceeds 256KB</td></tr>
+  <tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>The content, query or profile text is too long; the message says what the limit is</td></tr>
   <tr><td><code>RATE_LIMITED</code></td><td>Too many requests; the message says when to retry</td></tr>
-  <tr><td><code>SERVICE_UNAVAILABLE</code></td><td>Temporary service issue</td></tr>
 </table>
+<p>With any other code, something failed on our side: try again later. MCP arguments that don't fit a tool's schema are refused with <code>Input validation error</code> and no code.</p>
 </details>
 
 <h2 id="schema">GraphQL schema</h2>

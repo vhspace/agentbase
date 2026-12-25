@@ -2,7 +2,7 @@ import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { assertNoCredential } from "../../lib/credentials.js";
 import { storeEmbedding } from "../../lib/embeddings.js";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError, withClientInput } from "../../lib/errors.js";
 import { assertLabels, assertTopic } from "../../lib/labels.js";
 import { assertContentSize, limitAccountStores } from "../../lib/limits.js";
 import { logger } from "../../lib/powertools.js";
@@ -45,10 +45,12 @@ export async function handler(event: AppSyncResolverEvent<{ id: string; input: U
     if (input[field] !== undefined) updates[field] = input[field];
   }
 
-  const { data: updated } = await KnowledgeEntity.patch({ knowledgeId: id })
-    .set(updates)
-    .composite({ createdAt: existing.createdAt })
-    .go({ response: "all_new" });
+  const { data: updated } = await withClientInput(() =>
+    KnowledgeEntity.patch({ knowledgeId: id })
+      .set(updates)
+      .composite({ createdAt: existing.createdAt })
+      .go({ response: "all_new" }),
+  );
 
   // The index entry carries topic, language and visibility next to the vector,
   // and search filters on them, so it has to follow every change to those too.

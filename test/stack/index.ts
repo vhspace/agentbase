@@ -53,6 +53,7 @@ export interface RpcOptions {
 export interface RpcBody {
   result?: {
     content?: Array<{ text: string }>;
+    structuredContent?: unknown;
     isError?: boolean;
     protocolVersion?: string;
     supportedVersions?: string[];

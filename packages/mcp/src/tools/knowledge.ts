@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import type { Credential } from "../auth.js";
 import { gql, gqlPublic, type RequestContext } from "../client.js";
+import { refusal } from "../refusal.js";
 import { fenceStored } from "../storedText.js";
 
 type Call = (query: string, variables: Record<string, unknown>) => ReturnType<typeof gql>;
@@ -96,17 +97,7 @@ export function registerPublicKnowledgeTools(
           { input: { topic, ...normalizeContent(content, contentType), language, visibility } },
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         const k = res.data.createKnowledge as Record<string, string>;
         return {
@@ -152,28 +143,10 @@ export function registerPublicKnowledgeTools(
           { id },
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         if (!res.data.getKnowledge) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: "Knowledge item not found.",
-              },
-            ],
-            isError: true,
-          };
+          return refusal({ message: "Knowledge item not found.", errorType: "NOT_FOUND" }, "Knowledge item not found.");
         }
 
         return {
@@ -224,17 +197,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
           { topic, limit, nextToken },
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         const conn = res.data.listKnowledge as {
           items: unknown[];
@@ -298,17 +261,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
           { id, input },
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         const k = res.data.updateKnowledge as Record<string, string>;
         return {
@@ -347,17 +300,7 @@ export function registerOwnedKnowledgeTools(server: McpServer, cred: Credential,
       try {
         const res = await call(`mutation($id: ID!) { deleteKnowledge(id: $id) }`, { id });
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         return {
           content: [{ type: "text" as const, text: `Deleted knowledge item ${id}.` }],

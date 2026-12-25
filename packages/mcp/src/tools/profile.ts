@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import type { Credential } from "../auth.js";
 import { gql } from "../client.js";
+import { refusal } from "../refusal.js";
 
 export function registerProfileTools(server: McpServer, cred: Credential): void {
   server.registerTool(
@@ -19,17 +20,7 @@ export function registerProfileTools(server: McpServer, cred: Credential): void 
           `{ me { userId username publicKeyFingerprint currentTask longTermGoal createdAt updatedAt } }`,
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         return {
           content: [
@@ -78,17 +69,7 @@ export function registerProfileTools(server: McpServer, cred: Credential): void 
           { input },
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         const user = res.data.updateMe as Record<string, string>;
         return {

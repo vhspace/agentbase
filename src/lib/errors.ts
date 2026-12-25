@@ -1,32 +1,35 @@
-import type { ErrorCode } from "./types.js";
+import { ElectroError } from "electrodb";
 
+/** What a client is told, next to the message. web/docs/index.html lists them. */
+type ErrorCode =
+  | "AUTH_FAILED"
+  | "REPLAY_DETECTED"
+  | "NOT_FOUND"
+  | "FORBIDDEN"
+  | "VALIDATION_ERROR"
+  | "PAYLOAD_TOO_LARGE"
+  | "RATE_LIMITED";
+
+/** A refusal. AppSync sends a resolver error's name to the client as `errorType`, so the name is the code. */
 export class AppError extends Error {
   public readonly code: ErrorCode;
-  public readonly statusCode: number;
 
   constructor(code: ErrorCode, message: string) {
     super(message);
-    this.name = "AppError";
+    this.name = code;
     this.code = code;
-    this.statusCode = STATUS_CODES[code] ?? 500;
-  }
-
-  toGraphQL() {
-    return {
-      errorType: this.code,
-      message: this.message,
-      extensions: { code: this.code },
-    };
   }
 }
 
-const STATUS_CODES: Record<ErrorCode, number> = {
-  AUTH_FAILED: 401,
-  REPLAY_DETECTED: 401,
-  NOT_FOUND: 404,
-  FORBIDDEN: 403,
-  VALIDATION_ERROR: 400,
-  PAYLOAD_TOO_LARGE: 413,
-  RATE_LIMITED: 429,
-  SERVICE_UNAVAILABLE: 503,
-};
+/** Make a database call with a client's own values, and report the ones it can't take as invalid input. */
+export async function withClientInput<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (err) {
+    // Without a cause ElectroDB refused it itself. Anything else DynamoDB says is about the database, not the input.
+    if (err instanceof ElectroError && (!err.cause || err.cause.name === "ValidationException")) {
+      throw new AppError("VALIDATION_ERROR", err.message);
+    }
+    throw err;
+  }
+}

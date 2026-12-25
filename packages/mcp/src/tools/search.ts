@@ -3,6 +3,7 @@ import * as z from "zod";
 import type { Credential } from "../auth.js";
 import { gql, gqlPublic, type RequestContext } from "../client.js";
 import { log } from "../log.js";
+import { refusal } from "../refusal.js";
 import { SNIPPET_NOTE, visibleText } from "../storedText.js";
 
 // Cosine similarity below this is noise for Titan v2 embeddings (see PR #2).
@@ -78,17 +79,7 @@ export function registerSearchTool(server: McpServer, cred?: Credential, ctx?: R
         const run = (variables: Record<string, unknown>) =>
           cred ? gql(cred, gqlQuery, variables, ctx) : gqlPublic(gqlQuery, variables, ctx);
         const res = await run({ query, topic, limit });
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `Error: ${res.errors[0].message}`,
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0]);
 
         const underTopic = res.data.searchKnowledge as Hit[];
         // The filter matches whole topics only, so a guess like "nextjs" misses

@@ -6,7 +6,7 @@ type GraphQLResponse =
   | { data: Record<string, unknown>; errors?: undefined }
   | { data?: Record<string, unknown> | null; errors: [GraphQLError, ...GraphQLError[]] };
 
-interface GraphQLError {
+export interface GraphQLError {
   message: string;
   errorType?: string;
 }

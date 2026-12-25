@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { encodeToken, generateKeypair } from "../auth.js";
 import { gqlPublic, type RequestContext } from "../client.js";
+import { refusal } from "../refusal.js";
 
 const MCP_URL = process.env.MCP_URL ?? "https://mcp.agentbase.tools/mcp";
 
@@ -58,17 +59,7 @@ export function registerSetupTool(server: McpServer, ctx?: RequestContext): void
           ctx,
         );
 
-        if (res.errors) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: registrationError(username, res.errors[0].message),
-              },
-            ],
-            isError: true,
-          };
-        }
+        if (res.errors) return refusal(res.errors[0], registrationError(username, res.errors[0].message));
 
         const user = res.data.registerUser as {
           userId: string;

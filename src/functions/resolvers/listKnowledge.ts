@@ -1,6 +1,6 @@
 import type { AppSyncIdentityLambda, AppSyncResolverEvent } from "aws-lambda";
 import { KnowledgeEntity } from "../../lib/entities/knowledge.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError, withClientInput } from "../../lib/errors.js";
 
 interface ListArgs {
   topic?: string;
@@ -28,7 +28,7 @@ export async function handler(event: AppSyncResolverEvent<ListArgs>) {
     options.cursor = nextToken;
   }
 
-  const result = await query.go(options);
+  const result = await withClientInput(() => query.go(options));
 
   return {
     items: result.data,
